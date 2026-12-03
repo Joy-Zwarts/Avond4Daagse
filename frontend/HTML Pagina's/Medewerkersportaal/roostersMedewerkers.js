@@ -18,9 +18,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   document.querySelector('#shift-form').addEventListener('submit', event => {
     event.preventDefault(); const data=Object.fromEntries(new FormData(event.currentTarget));
-    if(data.startTime>=data.endTime){document.querySelector('#form-message').textContent='De eindtijd moet later zijn dan de begintijd.';return;}
-    const shifts=getShifts(); shifts.push({id:`shift-${Date.now()}`,type:data.type,date:data.date,startTime:data.startTime,endTime:data.endTime,required:Number(data.required),registrations:[]});
-    saveShifts(shifts); event.currentTarget.reset(); document.querySelector('#form-message').textContent='De shift is geopend en zichtbaar in Mijn Schema.'; render();
+    const message=document.querySelector('#form-message');
+    if(data.startTime>=data.endTime){message.textContent='De eindtijd moet later zijn dan de begintijd.';return;}
+    const shifts=getShifts();
+    const duplicate=shifts.some(shift =>
+      shift.type===data.type && shift.date===data.date &&
+      shift.startTime===data.startTime && shift.endTime===data.endTime
+    );
+    if(duplicate){message.textContent='Deze shift bestaat al op deze datum en tijd. Kies een andere shift of tijd.';return;}
+    shifts.push({id:`shift-${Date.now()}`,type:data.type,date:data.date,startTime:data.startTime,endTime:data.endTime,required:Number(data.required),registrations:[]});
+    saveShifts(shifts); event.currentTarget.reset(); message.textContent='De shift is geopend en zichtbaar in Mijn Schema.'; render();
   });
   window.addEventListener('storage',e=>{if(e.key==='avond4daagseShifts')render()}); render();
 });
