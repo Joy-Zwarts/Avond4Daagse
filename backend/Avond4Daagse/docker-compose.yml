@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: avond4daagse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: avond4daagse
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - avond4daagse_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  avond4daagse_postgres_data:

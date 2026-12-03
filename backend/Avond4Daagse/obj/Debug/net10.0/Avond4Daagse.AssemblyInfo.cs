@@ -10,14 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("2d7151f8-74dc-449a-8c8f-e71d760169d2")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-<<<<<<< HEAD
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+058737249ec15cf864c5c734c22e79ed66acebab")]
-=======
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9f5b2206dac1233663549fc97cccd20de94780d2")]
->>>>>>> a0e1650 (Nuget package install probs)
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5bb49ec629bbcc8023804a1326d04cd2f3cca225")]
 [assembly: System.Reflection.AssemblyProductAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

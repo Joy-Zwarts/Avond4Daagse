@@ -1,0 +1,120 @@
+using Avond4Daagse.Data;
+using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Avond4Daagse.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class AvondenController : ControllerBase
+{
+    private readonly Avond4DaagseDbContext _context;
+
+    public AvondenController(Avond4DaagseDbContext context)
+    {
+        _context = context;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var avonden = await _context.Avonden
+            .AsNoTracking()
+            .ToListAsync();
+
+        return Ok(avonden);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var avond = await _context.Avonden
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AvondId == id);
+
+        if (avond is null)
+        {
+            return NotFound("De avond bestaat niet.");
+        }
+
+        return Ok(avond);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] Avond avond)
+    {
+        var evenementBestaat = await _context.Avond4Daagses
+            .AnyAsync(a => a.Avond4DaagseId == avond.Avond4DaagseId);
+
+        if (!evenementBestaat)
+        {
+            return BadRequest("De opgegeven Avond4Daagse bestaat niet.");
+        }
+
+        var avondnummerBestaat = await _context.Avonden
+            .AnyAsync(a =>
+                a.Avond4DaagseId == avond.Avond4DaagseId &&
+                a.Avondnummer == avond.Avondnummer);
+
+        if (avondnummerBestaat)
+        {
+            return Conflict("Dit avondnummer bestaat al binnen deze Avond4Daagse.");
+        }
+
+        _context.Avonden.Add(avond);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = avond.AvondId },
+            avond);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] Avond updatedAvond)
+    {
+        var avond = await _context.Avonden
+            .FindAsync(id);
+
+        if (avond is null)
+        {
+            return NotFound("De avond bestaat niet.");
+        }
+
+        var evenementBestaat = await _context.Avond4Daagses
+            .AnyAsync(a => a.Avond4DaagseId == updatedAvond.Avond4DaagseId);
+
+        if (!evenementBestaat)
+        {
+            return BadRequest("De opgegeven Avond4Daagse bestaat niet.");
+        }
+
+        avond.Avond4DaagseId = updatedAvond.Avond4DaagseId;
+        avond.Avondnummer = updatedAvond.Avondnummer;
+        avond.Datum = updatedAvond.Datum;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(avond);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var avond = await _context.Avonden
+            .FindAsync(id);
+
+        if (avond is null)
+        {
+            return NotFound("De avond bestaat niet.");
+        }
+
+        _context.Avonden.Remove(avond);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+}
