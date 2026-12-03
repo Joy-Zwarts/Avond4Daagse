@@ -12,5 +12,19 @@ services:
     volumes:
       - avond4daagse_postgres_data:/var/lib/postgresql/data
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: avond4daagse-api
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=avond4daagse;Username=postgres;Password=${POSTGRES_PASSWORD}"
+    ports:
+      - "8080:8080"
+
 volumes:
   avond4daagse_postgres_data:
