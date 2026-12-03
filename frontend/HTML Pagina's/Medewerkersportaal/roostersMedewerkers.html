@@ -3,22 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rooster | Avond4daagse Den Haag</title>
+  <title>Roosters | Avond4daagse Den Haag</title>
   <link rel="stylesheet" href="roostersMedewerkers.css">
-  <style>    
-    .volunteer-panel { margin-top: 1.5rem; padding: 1rem; background: #9da57a; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,.16); }
-    .volunteer-panel h2 { display: inline-block; margin: -2rem 0 1rem; padding: .35rem .85rem; border-radius: 5px; background: #435b1f; color: #fff; font-size: 1rem; }
-    .volunteer-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1rem; }
-    .volunteer-card { min-height: 115px; padding: .9rem; background: #fff; border-radius: 12px; box-shadow: 0 2px 7px rgba(0,0,0,.22); cursor: grab; font-size: .82rem; color: #17210e; }
-    .volunteer-card:active { cursor: grabbing; }
-    .volunteer-card.dragging { opacity: .5; }
-    .volunteer-card strong { display: block; margin-bottom: .45rem; font-size: .95rem; }
-    .assignment-zone { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 28px; margin-top: .55rem; padding: .35rem; border: 2px dashed #c5cbd2; border-radius: 7px; }
-    .assignment-zone.drag-over { border-color: #5d8615; background: #eef5e1; }
-    .assignment-zone:empty::before { content: 'Sleep medewerkers hierheen'; color: #68737d; font-size: .78rem; }
-    .assigned-volunteer { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .5rem; border-radius: 999px; background: #e6efd5; color: #314b10; font-size: .76rem; font-weight: 700; }
-    .remove-assignment { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; }
-  </style>
   <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
   <script src="roostersMedewerkers.js" defer></script>
 </head>
@@ -28,15 +14,21 @@
       <a class="logo" href="bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard">
         <img src="../Images/avond4daagseLogo.png" alt="Avond4Daagse logo">
       </a>
-      <div class="regioLabel"><span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><strong>Avond4daagse Den Haag Medewerkersportaal</strong></div>
-      <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html"><span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span><strong>Account</strong></a>
+      <div class="regioLabel">
+        <span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+        <strong>Avond4daagse Den Haag Medewerkersportaal</strong>
+      </div>
+      <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html">
+        <span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
+        <strong>Account</strong>
+      </a>
     </div>
     <nav aria-label="Hoofdnavigatie">
       <a href="bestuurdersdashboard.html">Bestuurdersdashboard</a>
       <a href="AanmeldingenOverzicht/aanmeldingenOverzichtIndividueel.html">Aanmeldingen overzicht</a>
-      <a href="draaiboekMedewerkers_consistent.html">Draaiboek</a>
+      <a href="draaiboekMedewerkers.html">Draaiboek</a>
       <a href="routebestuurMedewerkers.html">Routebeheer</a>
-      <a class="active" href="roostersMedewerkers.html">Roosters</a>
+      <a class="active" aria-current="page" href="roostersMedewerkers.html">Roosters</a>
       <a href="Financieel Dashboard/financieelDashboardOverzicht.html">Financieel dashboard</a>
       <a href="Communicatiebeheer/communicatiebeheerMedewerkers.html">Communicatiebeheer</a>
       <a href="contactAfhandelingMedewerkers.html">Contact</a>
@@ -45,43 +37,40 @@
     </nav>
   </header>
 
-  <main>
-    <section class="page-head"><h1>Rooster</h1></section>
-    <div class="container">
-      <section class="card month-card">
-        <div class="month-switcher">
-          <button class="month-arrow" id="previous-period" type="button" aria-label="Vorige periode">‹</button>
-          <div>
-            <div class="month-name" id="period-name"></div>
-            <div class="month-subtitle">Planning en gekoppelde taken</div>
-          </div>
-          <button class="month-arrow" id="next-period" type="button" aria-label="Volgende periode">›</button>
-        </div>
-        <div class="view-toggle" role="group" aria-label="Roosterweergave">
-          <button id="month-view-button" type="button" aria-pressed="true">▣ Maand</button>
-          <button id="week-view-button" type="button" aria-pressed="false">▦ Week</button>
-        </div>
-      </section>
-
-      <div class="draaiboek-layout">
-        <section class="card calendar-box">
-          <div class="calendar-heading">
-            <h2 id="calendar-title">Agenda</h2>
-            <div class="calendar-legend"><span><i class="legend-dot"></i>Taak gepland</span><span><i class="legend-dot deadline"></i>Deadline</span></div>
-          </div>
-          <div class="weekdays" aria-hidden="true"><span>Ma</span><span>Di</span><span>Wo</span><span>Do</span><span>Vr</span><span>Za</span><span>Zo</span></div>
-          <div class="month-grid" id="calendar-grid" aria-label="Roosterkalender"></div>
-          <h2 class="upcoming-activities-title">Aankomende activiteiten</h2>
-          <div class="calendar-events" id="calendar-events"></div>
-        </section>
-
-          <section class="volunteer-panel" aria-labelledby="volunteer-title">
-            <h2 id="volunteer-title">Beschikbare vrijwilligers</h2>
-            <div class="volunteer-list" id="volunteer-list"></div>
-          </section>
-
+  <main class="container">
+    <section class="page-head">
+      <div>
+        <h1>Roosters</h1>
+        <p>Open shifts voor vrijwilligers; inschrijven gaat direct via Mijn Schema.</p>
       </div>
-    </div>
+    </section>
+
+    <section class="card">
+      <h2>Shift openzetten</h2>
+      <form id="shift-form" class="shift-form">
+        <label>Type shift
+          <select name="type" required>
+            <option>Opbouw</option>
+            <option>Tijdens Avond4daagse</option>
+            <option>Afbouw</option>
+          </select>
+        </label>
+        <label>Datum<input name="date" type="date" required value="2027-05-17"></label>
+        <label>Begintijd<input name="startTime" type="time" required value="16:00"></label>
+        <label>Eindtijd<input name="endTime" type="time" required value="21:00"></label>
+        <label>Aantal medewerkers<input name="required" type="number" min="1" required value="4"></label>
+        <button class="primary" type="submit">Shift openzetten</button>
+      </form>
+      <p id="form-message" class="message" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2>Openstaande en ingevulde shifts</h2>
+        <span>Inschrijvingen worden automatisch bijgewerkt.</span>
+      </div>
+      <div id="shift-list" class="shift-list"></div>
+    </section>
   </main>
 </body>
 </html>
