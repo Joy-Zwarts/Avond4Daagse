@@ -11,9 +11,17 @@
 <body>
   <header>
     <div class="topbar">
-      <a class="logo" href="bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard"><img src="../Images/avond4daagseLogo.png" alt="Avond4Daagse logo"></a>
-      <div class="regioLabel"><span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><strong>Avond4daagse Den Haag Medewerkersportaal</strong></div>
-      <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html"><span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span><strong>Account</strong></a>
+      <a class="logo" href="bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard">
+        <img src="../Images/avond4daagseLogo.png" alt="Avond4Daagse logo">
+      </a>
+      <div class="regioLabel">
+        <span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+        <strong>Avond4daagse Den Haag Medewerkersportaal</strong>
+      </div>
+      <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html">
+        <span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
+        <strong>Account</strong>
+      </a>
     </div>
     <nav aria-label="Hoofdnavigatie">
       <a href="bestuurdersdashboard.html">Bestuurdersdashboard</a>
@@ -28,13 +36,27 @@
       <a class="active" aria-current="page" href="mijnSchemaMedewerkers.html">Mijn Schema</a>
     </nav>
   </header>
+
+  <section class="page-head">
+    <h1>Mijn Schema</h1>
+    <p>Hier zie je je agenda, to-do list en open shifts van de Avond4daagse.</p>
+  </section>
+
   <main class="container">
-    <section class="page-head">
-      <div><h1>Mijn Schema</h1><p>Schrijf je direct in voor een open shift van de Avond4daagse.</p></div>
+    <section class="notice">
+      <strong>Jouw profiel: Jan de Vries</strong>
+      <span>Kies een shift om je los in te schrijven. Je kunt je later weer uitschrijven.</span>
     </section>
-    <section class="notice"><strong>Jouw profiel: Jan de Vries</strong><span>Kies een shift om je los in te schrijven. Je kunt je later weer uitschrijven.</span></section>
-    <section><h2>Open shifts</h2><div id="open-shifts" class="shift-list"></div></section>
-    <section><h2>Mijn ingeschreven shifts</h2><div id="my-shifts" class="shift-list"></div></section>
+
+    <section aria-labelledby="open-shifts-title">
+      <h2 id="open-shifts-title">Open shifts</h2>
+      <div id="open-shifts" class="shift-list"></div>
+    </section>
+
+    <section class="schedule-layout" aria-label="Agenda en to-do list">
+      <section class="card agenda" aria-labelledby="agenda-title"></section>
+      <aside class="card todo" aria-labelledby="todo-title"></aside>
+    </section>
   </main>
 </body>
 </html>

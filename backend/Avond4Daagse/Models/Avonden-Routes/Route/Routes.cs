@@ -22,4 +22,8 @@ public class Routes
     [JsonIgnore]
     public ICollection<RouteVoorziening> RouteVoorzieningen { get; set; }
         = new List<RouteVoorziening>();
+
+    [JsonIgnore]
+    public ICollection<Tussenstop> Tussenstops { get; set; }
+        = new List<Tussenstop>();
 }

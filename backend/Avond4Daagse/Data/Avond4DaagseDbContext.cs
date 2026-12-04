@@ -57,7 +57,10 @@ public class Avond4DaagseDbContext : DbContext
 
     public DbSet<StempelkaartAanvraag> StempelkaartAanvragen { get; set; }
 
+    public DbSet<Tussenstop> Tussenstops { get; set; }
 
+    public DbSet<Shift> Shifts { get; set; }
+    public DbSet<ShiftAanmelding> ShiftAanmeldingen { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -322,6 +325,45 @@ public class Avond4DaagseDbContext : DbContext
             .HasOne(s => s.Schoolaccount)
             .WithMany()
             .HasForeignKey(s => s.SchoolaccountId)
+            .IsRequired();
+
+        modelBuilder.Entity<Tussenstop>()
+            .HasKey(t => t.TussenstopId);
+
+        modelBuilder.Entity<Tussenstop>()
+            .HasOne(t => t.Route)
+            .WithMany(r => r.Tussenstops)
+            .HasForeignKey(t => t.RouteId)
+            .IsRequired();
+
+        modelBuilder.Entity<Tussenstop>()
+            .HasIndex(t => new
+            {
+                t.RouteId,
+                t.Volgorde
+            })
+            .IsUnique();
+
+        modelBuilder.Entity<Shift>()
+            .HasKey(s => s.ShiftId);
+
+        modelBuilder.Entity<ShiftAanmelding>()
+            .HasKey(sa => new
+            {
+                sa.ShiftId,
+                sa.MedewerkersaccountId
+            });
+
+        modelBuilder.Entity<ShiftAanmelding>()
+            .HasOne(sa => sa.Shift)
+            .WithMany(s => s.Aanmeldingen)
+            .HasForeignKey(sa => sa.ShiftId)
+            .IsRequired();
+
+        modelBuilder.Entity<ShiftAanmelding>()
+            .HasOne(sa => sa.Medewerkersaccount)
+            .WithMany()
+            .HasForeignKey(sa => sa.MedewerkersaccountId)
             .IsRequired();
     }
 }

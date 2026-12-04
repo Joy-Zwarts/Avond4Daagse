@@ -7,8 +7,18 @@ const routeData = [
         date: "12 mei 2027",
         time: "18:30 - 21:00",
         distance: "5 km",
-        start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
-        end: "Buurtweg 135, 2244 BH Wassenaar",
+        start: "Pluk van de Pettefletpad, 2661 AK Bergschenhoek",
+        end: "Berkelseweg 95, 2661 AK Bergschenhoek",
+        stops: [
+            "Berkelseweg 108, 2661 AK Bergschenhoek",
+            "Swemcoperlaan 9, 2651 ET Berkel en Rodenrijs",
+            "Wilhelminastraat 64, 2651 DM Berkel en Rodenrijs",
+            "Huijgenslaan 1, 2651 EG Berkel en Rodenrijs",
+            "Oranjestraat 53, 2651 DR Berkel en Rodenrijs",
+            "Wilhelminastraat 17, 2651 DJ Berkel en Rodenrijs",
+            "Wilhelminastraat 1A, 2651 DJ Berkel en Rodenrijs",
+            "Raadhuislaan 40, 2651 DB Berkel en Rodenrijs"
+        ],
         note: "Een langer parcours door parken en rustige woonwijken.",
         directions: [
             "Start bij het Malieveld en loop richting de Koningskade.",
@@ -26,6 +36,7 @@ const routeData = [
         distance: "2,5 km",
         start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
         end: "Korte Vijverberg 2, 2511 AB Den Haag",
+        stops: [],
         note: "Een compact parcours voor een fijne, korte wandeling.",
         directions: [
             "Start bij het Malieveld.",
@@ -43,6 +54,7 @@ const routeData = [
         distance: "5 km",
         start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
         end: "Bezuidenhoutseweg 452, 2594 BE Den Haag",
+        stops: [],
         note: "Een route door de wijken rondom Bezuidenhout.",
         directions: [
             "Start bij de Bezuidenhoutseweg 89.",
@@ -60,6 +72,7 @@ const routeData = [
         distance: "2,5 km",
         start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
         end: "Haagse Bos, Den Haag",
+        stops: [],
         note: "Een kortere route voor deelnemers die minder ver willen wandelen.",
         directions: [
             "Start bij de Bezuidenhoutseweg 89.",
@@ -77,6 +90,7 @@ const routeData = [
         distance: "5 km",
         start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
         end: "Plein 29, 2511 CS Den Haag",
+        stops: [],
         note: "Een afwisselende route door het centrum van Den Haag.",
         directions: [
             "Start bij het Malieveld.",
@@ -94,6 +108,7 @@ const routeData = [
         distance: "2,5 km",
         start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
         end: "Lange Voorhout, Den Haag",
+        stops: [],
         note: "Een korte stadsroute met duidelijke herkenningspunten.",
         directions: [
             "Start bij het Malieveld.",
@@ -111,6 +126,7 @@ const routeData = [
         distance: "5 km",
         start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
         end: "Malieveld, Koningskade 64, 2596 AA Den Haag",
+        stops: [],
         note: "De feestelijke slotroute van de Avond4Daagse.",
         directions: [
             "Start bij de Bezuidenhoutseweg 89.",
@@ -128,6 +144,7 @@ const routeData = [
         distance: "2,5 km",
         start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
         end: "Haagse Bos, Den Haag",
+        stops: [],
         note: "Een korte slotroute voor alle deelnemers.",
         directions: [
             "Start bij de Bezuidenhoutseweg 89.",
@@ -158,9 +175,7 @@ function createDirections(route) {
         <div class="routePreview">
             <h4>Routebeschrijving</h4>
             <ol>
-                ${route.directions.map((direction) => `
-                    <li>${escapeHtml(direction)}</li>
-                `).join("")}
+                ${route.directions.map((direction) => `<li>${escapeHtml(direction)}</li>`).join("")}
             </ol>
             <p class="routeLegend">
                 <strong>RA</strong> = rechtsaf ·
@@ -189,31 +204,19 @@ function createRouteCard(route, routeIndex) {
                 <div class="cardMiddle">
                     <div class="informatieBlok">
                         <section>
-                            <span class="iconTitle">
-                                <i class="fa-regular fa-calendar"></i>
-                                <h4>Datum &amp; tijd</h4>
-                            </span>
+                            <span class="iconTitle"><i class="fa-regular fa-calendar"></i><h4>Datum &amp; tijd</h4></span>
                             <p>${escapeHtml(route.date)}<br>${escapeHtml(route.time)}</p>
                         </section>
                         <section>
-                            <span class="iconTitle">
-                                <i class="fa-solid fa-circle-info"></i>
-                                <h4>Afstand</h4>
-                            </span>
+                            <span class="iconTitle"><i class="fa-solid fa-circle-info"></i><h4>Afstand</h4></span>
                             <p>${escapeHtml(route.distance)}</p>
                         </section>
                         <section>
-                            <span class="iconTitle">
-                                <i class="fa-solid fa-location-dot"></i>
-                                <h4>Startlocatie</h4>
-                            </span>
+                            <span class="iconTitle"><i class="fa-solid fa-location-dot"></i><h4>Startlocatie</h4></span>
                             <p>${escapeHtml(route.start)}</p>
                         </section>
                         <section>
-                            <span class="iconTitle">
-                                <i class="fa-solid fa-location-dot"></i>
-                                <h4>Eindlocatie</h4>
-                            </span>
+                            <span class="iconTitle"><i class="fa-solid fa-location-dot"></i><h4>Eindlocatie</h4></span>
                             <p>${escapeHtml(route.end)}</p>
                         </section>
                     </div>
@@ -224,10 +227,7 @@ function createRouteCard(route, routeIndex) {
                     </div>
                 </div>
             </article>
-
-            <button class="routeButton" type="button" data-route-index="${routeIndex}">
-                Bekijk route op kaart
-            </button>
+            <button class="routeButton" type="button" data-route-index="${routeIndex}">Bekijk route op kaart</button>
         </div>
     `;
 }
@@ -242,35 +242,20 @@ function renderRoutes() {
 
     cards.innerHTML = `
         <div class="eveningSelector" aria-label="Avond selecteren">
-            <button
-                class="eveningArrow"
-                id="previousEvening"
-                type="button"
-                aria-label="Vorige avond"
-                ${selectedEvening === 1 ? "disabled" : ""}>
+            <button class="eveningArrow" id="previousEvening" type="button" aria-label="Vorige avond" ${selectedEvening === 1 ? "disabled" : ""}>
                 <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
             </button>
-
             <div class="eveningSelectorContent" aria-live="polite">
                 <span>Routes bekijken</span>
                 <strong>Avond ${selectedEvening} van 4</strong>
                 <small>${escapeHtml(routesForEvening[0].route.date)}</small>
             </div>
-
-            <button
-                class="eveningArrow"
-                id="nextEvening"
-                type="button"
-                aria-label="Volgende avond"
-                ${selectedEvening === 4 ? "disabled" : ""}>
+            <button class="eveningArrow" id="nextEvening" type="button" aria-label="Volgende avond" ${selectedEvening === 4 ? "disabled" : ""}>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
         </div>
-
         <div class="eveningGroup">
-            ${routesForEvening
-                .map(({ route, index }) => createRouteCard(route, index))
-                .join("")}
+            ${routesForEvening.map(({ route, index }) => createRouteCard(route, index)).join("")}
         </div>
     `;
 
@@ -278,7 +263,6 @@ function renderRoutes() {
         if (selectedEvening > 1) {
             selectedEvening -= 1;
             renderRoutes();
-            document.querySelector("#cards")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
     });
 
@@ -286,7 +270,6 @@ function renderRoutes() {
         if (selectedEvening < 4) {
             selectedEvening += 1;
             renderRoutes();
-            document.querySelector("#cards")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
     });
 
@@ -304,7 +287,6 @@ function loadGoogleMaps() {
 
     googleMapsPromise = new Promise((resolve, reject) => {
         const callbackName = "__initRoutesGoogleMaps";
-
         window[callbackName] = () => {
             delete window[callbackName];
             resolve();
@@ -328,6 +310,7 @@ async function showRoute(route, button, routeIndex) {
     const routeEntry = button.closest(".routeEntry");
     const routePreview = routeEntry.querySelector(".routePreview");
     const mapElement = document.querySelector(`#route-map-${routeIndex}`);
+    const stops = Array.isArray(route.stops) ? route.stops.filter(Boolean) : [];
 
     button.disabled = true;
     button.textContent = "Route laden...";
@@ -335,17 +318,14 @@ async function showRoute(route, button, routeIndex) {
     try {
         await loadGoogleMaps();
 
-        const { Map: GoogleMap, Polyline } =
-            await google.maps.importLibrary("maps");
+        const { Map: GoogleMap, Polyline } = await google.maps.importLibrary("maps");
         const { Route } = await google.maps.importLibrary("routes");
-        const { AdvancedMarkerElement } =
-            await google.maps.importLibrary("marker");
+        const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 
         routePreview.hidden = true;
         mapElement.hidden = false;
 
         let map = mapInstances.get(mapElement.id);
-
         if (!map) {
             map = new GoogleMap(mapElement, {
                 center: { lat: 52.095, lng: 4.334 },
@@ -360,21 +340,18 @@ async function showRoute(route, button, routeIndex) {
         const response = await Route.computeRoutes({
             origin: route.start,
             destination: route.end,
+            intermediates: stops,
             travelMode: "WALKING",
             fields: ["path", "viewport", "legs"]
         });
 
-        if (!response.routes?.length) {
-            throw new Error("Geen wandelroute gevonden.");
-        }
+        if (!response.routes?.length) throw new Error("Geen wandelroute gevonden.");
 
         const calculatedRoute = response.routes[0];
         const firstLeg = calculatedRoute.legs[0];
+        const lastLeg = calculatedRoute.legs[calculatedRoute.legs.length - 1];
 
-        map.__routeOverlays?.forEach((overlay) => {
-            overlay.map = null;
-        });
-
+        map.__routeOverlays?.forEach((overlay) => { overlay.map = null; });
         map.__routeOverlays = [
             new Polyline({
                 map,
@@ -393,21 +370,11 @@ async function showRoute(route, button, routeIndex) {
                     repeat: "10px"
                 }]
             }),
-            new AdvancedMarkerElement({
-                map,
-                position: firstLeg.startLocation,
-                title: "Startpunt"
-            }),
-            new AdvancedMarkerElement({
-                map,
-                position: firstLeg.endLocation,
-                title: "Eindpunt"
-            })
+            new AdvancedMarkerElement({ map, position: firstLeg.startLocation, title: "Startpunt" }),
+            new AdvancedMarkerElement({ map, position: lastLeg.endLocation, title: "Eindpunt" })
         ];
 
-        if (calculatedRoute.viewport) {
-            map.fitBounds(calculatedRoute.viewport);
-        }
+        if (calculatedRoute.viewport) map.fitBounds(calculatedRoute.viewport);
 
         button.disabled = false;
         button.textContent = "Open route in Google Maps";
@@ -417,6 +384,7 @@ async function showRoute(route, button, routeIndex) {
                 api: "1",
                 origin: route.start,
                 destination: route.end,
+                waypoints: stops.join("|"),
                 travelmode: "walking"
             }).toString();
             window.open(url.href, "_blank", "noopener,noreferrer");

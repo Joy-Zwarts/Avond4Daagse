@@ -9,12 +9,23 @@ const evenings = [
         endTime: "21:00",
         routes: {
             "5": {
-                start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
-                end: "Buurtweg 135, 2244 BH Wassenaar"
+                start: "Pluk van de Pettefletpad, 2661 AK Bergschenhoek",
+                end: "Berkelseweg 95, 2661 AK Bergschenhoek",
+                stops: [
+                    "Berkelseweg 108, 2661 AK Bergschenhoek",
+                    "Swemcoperlaan 9, 2651 ET Berkel en Rodenrijs",
+                    "Wilhelminastraat 64, 2651 DM Berkel en Rodenrijs",
+                    "Huijgenslaan 1, 2651 EG Berkel en Rodenrijs",
+                    "Oranjestraat 53, 2651 DR Berkel en Rodenrijs",
+                    "Wilhelminastraat 17, 2651 DJ Berkel en Rodenrijs",
+                    "Wilhelminastraat 1A, 2651 DJ Berkel en Rodenrijs",
+                    "Raadhuislaan 40, 2651 DB Berkel en Rodenrijs"
+                ]
             },
             "2.5": {
                 start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
-                end: "Malieveld, Koningskade 64, 2596 AA Den Haag"
+                end: "Malieveld, Koningskade 64, 2596 AA Den Haag",
+                stops: []
             }
         }
     },
@@ -26,11 +37,13 @@ const evenings = [
         routes: {
             "5": {
                 start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
-                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag"
+                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag",
+                stops: []
             },
             "2.5": {
                 start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
-                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag"
+                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag",
+                stops: []
             }
         }
     },
@@ -42,11 +55,13 @@ const evenings = [
         routes: {
             "5": {
                 start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
-                end: "Malieveld, Koningskade 64, 2596 AA Den Haag"
+                end: "Malieveld, Koningskade 64, 2596 AA Den Haag",
+                stops: []
             },
             "2.5": {
                 start: "Malieveld, Koningskade 64, 2596 AA Den Haag",
-                end: "Malieveld, Koningskade 64, 2596 AA Den Haag"
+                end: "Malieveld, Koningskade 64, 2596 AA Den Haag",
+                stops: []
             }
         }
     },
@@ -58,11 +73,13 @@ const evenings = [
         routes: {
             "5": {
                 start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
-                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag"
+                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag",
+                stops: []
             },
             "2.5": {
                 start: "Bezuidenhoutseweg 89, 2594 AC Den Haag",
-                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag"
+                end: "Bezuidenhoutseweg 452, 2594 BE Den Haag",
+                stops: []
             }
         }
     }
@@ -70,8 +87,18 @@ const evenings = [
 
 let selectedEvening = 0;
 
+function escapeHtml(value = "") {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
 function routeTemplate(evening, distance, route, mapId) {
     const label = distance === "2.5" ? "2,5 km" : "5 km";
+    route.stops ??= [];
 
     return `
         <section class="route-option" data-distance="${distance}">
@@ -83,48 +110,60 @@ function routeTemplate(evening, distance, route, mapId) {
             <div class="route-option-fields">
                 <label>
                     Startlocatie
-                    <input
-                        class="route-start"
-                        value="${route.start}"
-                        placeholder="Typ hier de startlocatie...">
+                    <input class="route-start" value="${escapeHtml(route.start)}" placeholder="Typ hier de startlocatie...">
                 </label>
+
+                <div class="stops-section">
+                    <div class="stops-heading">
+                        <div>
+                            <label class="stops-title">Tussenstops</label>
+                            <small>Voeg optionele locaties toe tussen de start en het einde.</small>
+                        </div>
+                        <button class="add-stop-button" type="button">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            Tussenstop toevoegen
+                        </button>
+                    </div>
+
+                    <div class="stops-container">
+                        ${route.stops.map((stop, index) => stopTemplate(stop, index)).join("")}
+                    </div>
+                </div>
 
                 <label>
                     Eindlocatie
-                    <input
-                        class="route-end"
-                        value="${route.end}"
-                        placeholder="Typ hier de eindlocatie...">
+                    <input class="route-end" value="${escapeHtml(route.end)}" placeholder="Typ hier de eindlocatie...">
                 </label>
 
                 <label>
                     Korte beschrijving
-                    <input
-                        class="route-short-description"
-                        type="text"
-                        placeholder="Typ hier een korte beschrijving...">
+                    <input class="route-short-description" type="text" placeholder="Typ hier een korte beschrijving...">
                 </label>
 
                 <label>
                     Routebeschrijving
-                    <textarea
-                        class="route-description"
-                        placeholder="Geef hier een uitgebreide beschrijving van de route..."></textarea>
+                    <textarea class="route-description" placeholder="Geef hier een uitgebreide beschrijving van de route..."></textarea>
                 </label>
             </div>
 
-            <div
-                class="route-map"
-                id="${mapId}"
-                aria-label="Kaart route ${label}, avond ${evening.number}">
-            </div>
+            <div class="route-map" id="${mapId}" aria-label="Kaart route ${label}, avond ${evening.number}"></div>
 
-            <button
-                class="route-option-button"
-                type="button">
+            <button class="route-option-button" type="button">
                 Route op kaart tonen
             </button>
         </section>
+    `;
+}
+
+function stopTemplate(value, index) {
+    return `
+        <div class="stop-row">
+            <span class="stop-number">${index + 1}</span>
+            <input class="route-stop" type="text" value="${escapeHtml(value)}" placeholder="Bijv. Madurodam, Den Haag">
+            <button class="remove-stop-button" type="button" aria-label="Tussenstop ${index + 1} verwijderen">
+                <i class="fa-solid fa-minus" aria-hidden="true"></i>
+            </button>
+        </div>
     `;
 }
 
@@ -143,20 +182,9 @@ function eveningTemplate(evening) {
             </div>
 
             <div class="evening-settings">
-                <label>
-                    Datum
-                    <input class="evening-date" type="date" value="${evening.date}">
-                </label>
-
-                <label>
-                    Starttijd
-                    <input class="evening-start-time" type="time" value="${evening.startTime}">
-                </label>
-
-                <label>
-                    Eindtijd
-                    <input class="evening-end-time" type="time" value="${evening.endTime}">
-                </label>
+                <label>Datum<input class="evening-date" type="date" value="${evening.date}"></label>
+                <label>Starttijd<input class="evening-start-time" type="time" value="${evening.startTime}"></label>
+                <label>Eindtijd<input class="evening-end-time" type="time" value="${evening.endTime}"></label>
             </div>
 
             <div class="route-options">
@@ -167,46 +195,72 @@ function eveningTemplate(evening) {
     `;
 }
 
+function getCurrentRoute(routeOption) {
+    const distance = routeOption.dataset.distance;
+    return evenings[selectedEvening].routes[distance];
+}
+
+function syncRouteFields(routeOption) {
+    const route = getCurrentRoute(routeOption);
+    route.start = routeOption.querySelector(".route-start").value.trim();
+    route.end = routeOption.querySelector(".route-end").value.trim();
+    route.stops = Array.from(routeOption.querySelectorAll(".route-stop"), (input) => input.value.trim());
+}
+
+function updateStopNumbers(routeOption) {
+    const rows = routeOption.querySelectorAll(".stop-row");
+    const route = getCurrentRoute(routeOption);
+
+    rows.forEach((row, index) => {
+        row.querySelector(".stop-number").textContent = index + 1;
+        row.querySelector(".remove-stop-button").setAttribute(
+            "aria-label",
+            `Tussenstop ${index + 1} verwijderen`
+        );
+    });
+
+    route.stops = Array.from(routeOption.querySelectorAll(".route-stop"), (input) => input.value.trim());
+}
+
+function addStop(routeOption) {
+    const stopsContainer = routeOption.querySelector(".stops-container");
+    const route = getCurrentRoute(routeOption);
+    route.stops ??= [];
+    route.stops.push("");
+
+    stopsContainer.insertAdjacentHTML(
+        "beforeend",
+        stopTemplate("", route.stops.length - 1)
+    );
+    updateStopNumbers(routeOption);
+    stopsContainer.lastElementChild.querySelector(".route-stop").focus();
+}
+
 function renderEvenings() {
     const container = document.querySelector("#route-grid");
-
-    if (!container) {
-        return;
-    }
+    if (!container) return;
 
     const evening = evenings[selectedEvening];
 
     container.innerHTML = `
         <div class="eveningSelector" aria-label="Avond selecteren">
-            <button
-                class="eveningArrow"
-                id="previous-evening"
-                type="button"
-                aria-label="Vorige avond">
+            <button class="eveningArrow" id="previous-evening" type="button" aria-label="Vorige avond">
                 <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
             </button>
-
             <div class="eveningSelectorContent">
                 <small>Routebeheer</small>
                 <strong>Avond ${evening.number} van 4</strong>
                 <span>${evening.date} · ${evening.startTime} - ${evening.endTime}</span>
             </div>
-
-            <button
-                class="eveningArrow"
-                id="next-evening"
-                type="button"
-                aria-label="Volgende avond">
+            <button class="eveningArrow" id="next-evening" type="button" aria-label="Volgende avond">
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
         </div>
-
         ${eveningTemplate(evening)}
     `;
 
     const previousButton = document.querySelector("#previous-evening");
     const nextButton = document.querySelector("#next-evening");
-
     previousButton.disabled = selectedEvening === 0;
     nextButton.disabled = selectedEvening === evenings.length - 1;
 
@@ -224,25 +278,33 @@ function renderEvenings() {
         }
     });
 
-    container.querySelectorAll(".route-option-button").forEach((button) => {
-        button.addEventListener("click", () => {
-            showRoute(button.closest(".route-option"));
+    container.querySelectorAll(".route-option").forEach((routeOption) => {
+        routeOption.querySelector(".add-stop-button").addEventListener("click", () => {
+            addStop(routeOption);
+        });
+
+        routeOption.addEventListener("click", (event) => {
+            const removeButton = event.target.closest(".remove-stop-button");
+            if (!removeButton) return;
+
+            const row = removeButton.closest(".stop-row");
+            row.remove();
+            updateStopNumbers(routeOption);
+        });
+
+        routeOption.addEventListener("input", (event) => {
+            if (event.target.matches(".route-start, .route-end, .route-stop")) {
+                syncRouteFields(routeOption);
+            }
+
+            const button = routeOption.querySelector(".route-option-button");
+            if (!button.disabled) button.textContent = "Route op kaart tonen";
+        });
+
+        routeOption.querySelector(".route-option-button").addEventListener("click", () => {
+            showRoute(routeOption);
         });
     });
-
-    document
-        .querySelectorAll(".route-option input, .route-option textarea")
-        .forEach((field) => {
-            field.addEventListener("input", () => {
-                const button = field
-                    .closest(".route-option")
-                    .querySelector(".route-option-button");
-
-                if (!button.disabled) {
-                    button.textContent = "Route op kaart tonen";
-                }
-            });
-        });
 }
 
 function loadGoogleMaps() {
@@ -253,18 +315,11 @@ function loadGoogleMaps() {
         }
 
         window.__initGoogleMaps = resolve;
-
         const script = document.createElement("script");
-        script.src =
-            `https://maps.googleapis.com/maps/api/js` +
-            `?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}` +
-            "&v=weekly&loading=async&callback=__initGoogleMaps";
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&v=weekly&loading=async&callback=__initGoogleMaps`;
         script.async = true;
         script.defer = true;
-        script.onerror = () => reject(
-            new Error("Google Maps kon niet worden geladen.")
-        );
-
+        script.onerror = () => reject(new Error("Google Maps kon niet worden geladen."));
         document.head.appendChild(script);
     });
 }
@@ -276,6 +331,7 @@ async function showRoute(routeOption) {
     const mapElement = routeOption.querySelector(".route-map");
     const origin = routeOption.querySelector(".route-start").value.trim();
     const destination = routeOption.querySelector(".route-end").value.trim();
+    const stops = Array.from(routeOption.querySelectorAll(".route-stop"), (input) => input.value.trim()).filter(Boolean);
 
     if (!origin || !destination) {
         button.textContent = "Vul start en einde in";
@@ -287,13 +343,11 @@ async function showRoute(routeOption) {
 
     try {
         await loadGoogleMaps();
-
         const { Map, Polyline } = await google.maps.importLibrary("maps");
         const { Route } = await google.maps.importLibrary("routes");
         const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 
         let map = mapInstances.get(mapElement.id);
-
         if (!map) {
             map = new Map(mapElement, {
                 center: { lat: 52.095, lng: 4.334 },
@@ -302,23 +356,22 @@ async function showRoute(routeOption) {
                 mapTypeId: "roadmap",
                 renderingType: "VECTOR"
             });
-
             mapInstances.set(mapElement.id, map);
         }
 
         const result = await Route.computeRoutes({
             origin,
             destination,
+            intermediates: stops,
             travelMode: "WALKING",
             fields: ["path", "viewport", "legs"]
         });
 
-        if (!result.routes?.length) {
-            throw new Error("Geen wandelroute gevonden.");
-        }
+        if (!result.routes?.length) throw new Error("Geen wandelroute gevonden.");
 
         const route = result.routes[0];
         const firstLeg = route.legs[0];
+        const lastLeg = route.legs[route.legs.length - 1];
 
         map.__routeOverlays?.forEach((overlay) => {
             overlay.map = null;
@@ -342,21 +395,11 @@ async function showRoute(routeOption) {
                     repeat: "10px"
                 }]
             }),
-            new AdvancedMarkerElement({
-                map,
-                position: firstLeg.startLocation,
-                title: "Startpunt"
-            }),
-            new AdvancedMarkerElement({
-                map,
-                position: firstLeg.endLocation,
-                title: "Eindpunt"
-            })
+            new AdvancedMarkerElement({ map, position: firstLeg.startLocation, title: "Startpunt" }),
+            new AdvancedMarkerElement({ map, position: lastLeg.endLocation, title: "Eindpunt" })
         ];
 
-        if (route.viewport) {
-            map.fitBounds(route.viewport);
-        }
+        if (route.viewport) map.fitBounds(route.viewport);
 
         button.disabled = false;
         button.textContent = "Route openen in Google Maps";
@@ -366,6 +409,7 @@ async function showRoute(routeOption) {
                 api: "1",
                 origin,
                 destination,
+                waypoints: stops.join("|"),
                 travelmode: "walking"
             }).toString();
             window.open(url.href, "_blank", "noopener,noreferrer");

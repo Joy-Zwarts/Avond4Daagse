@@ -905,6 +905,50 @@ namespace Avond4Daagse.Migrations
                     b.ToTable("SchoolaccountAanvragen");
                 });
 
+            modelBuilder.Entity("Avond4Daagse.Models.Shift", b =>
+                {
+                    b.Property<int>("ShiftId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ShiftId"));
+
+                    b.Property<TimeOnly>("Begintijd")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("BenodigdeMedewerkers")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Datum")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("Eindtijd")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("TypeShift")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("ShiftId");
+
+                    b.ToTable("Shifts");
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.ShiftAanmelding", b =>
+                {
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MedewerkersaccountId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ShiftId", "MedewerkersaccountId");
+
+                    b.HasIndex("MedewerkersaccountId");
+
+                    b.ToTable("ShiftAanmeldingen");
+                });
+
             modelBuilder.Entity("Avond4Daagse.Models.Sponsor", b =>
                 {
                     b.Property<int>("SponsorId")
@@ -991,6 +1035,32 @@ namespace Avond4Daagse.Migrations
                     b.HasIndex("MedewerkersaccountId");
 
                     b.ToTable("Taken");
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.Tussenstop", b =>
+                {
+                    b.Property<int>("TussenstopId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TussenstopId"));
+
+                    b.Property<string>("Locatie")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RouteId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Volgorde")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TussenstopId");
+
+                    b.HasIndex("RouteId", "Volgorde")
+                        .IsUnique();
+
+                    b.ToTable("Tussenstops");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.Voorziening", b =>
@@ -1357,6 +1427,25 @@ namespace Avond4Daagse.Migrations
                     b.Navigation("Schoolaccount");
                 });
 
+            modelBuilder.Entity("Avond4Daagse.Models.ShiftAanmelding", b =>
+                {
+                    b.HasOne("Avond4Daagse.Models.Medewerkersaccount", "Medewerkersaccount")
+                        .WithMany()
+                        .HasForeignKey("MedewerkersaccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Avond4Daagse.Models.Shift", "Shift")
+                        .WithMany("Aanmeldingen")
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Medewerkersaccount");
+
+                    b.Navigation("Shift");
+                });
+
             modelBuilder.Entity("Avond4Daagse.Models.StempelkaartAanvraag", b =>
                 {
                     b.HasOne("Avond4Daagse.Models.Schoolaccount", "Schoolaccount")
@@ -1377,6 +1466,17 @@ namespace Avond4Daagse.Migrations
                         .IsRequired();
 
                     b.Navigation("Medewerkersaccount");
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.Tussenstop", b =>
+                {
+                    b.HasOne("Avond4Daagse.Models.Routes", "Route")
+                        .WithMany("Tussenstops")
+                        .HasForeignKey("RouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Route");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.Activiteit", b =>
@@ -1457,11 +1557,18 @@ namespace Avond4Daagse.Migrations
                     b.Navigation("AvondRoutes");
 
                     b.Navigation("RouteVoorzieningen");
+
+                    b.Navigation("Tussenstops");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.School", b =>
                 {
                     b.Navigation("Groepen");
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.Shift", b =>
+                {
+                    b.Navigation("Aanmeldingen");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.Voorziening", b =>

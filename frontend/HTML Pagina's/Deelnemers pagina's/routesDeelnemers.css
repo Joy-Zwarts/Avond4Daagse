@@ -902,6 +902,51 @@ footer {
     opacity: 0.35;
 }
 
+/* Voeg deze regels toe aan routesDeelnemers.css. */
+
+.publicStops {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8faf4;
+}
+
+.publicStops strong {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--dark-green-text);
+    font-size: 11px;
+}
+
+.publicStops ol {
+    margin: 0;
+    padding-left: 1.35rem;
+}
+
+.publicStops li {
+    margin-bottom: 5px;
+    color: var(--text);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.publicStops li::marker {
+    color: var(--green);
+    font-weight: 800;
+}
+
+.informatieBlok section:has(.fa-location-crosshairs) {
+    border-left: 3px solid var(--green);
+}
+
+@media (max-width: 650px) {
+    .publicStops {
+        padding: 10px 12px;
+    }
+}
+
+
 @media (max-width: 650px) {
     .eveningSelector {
         width: 100%;

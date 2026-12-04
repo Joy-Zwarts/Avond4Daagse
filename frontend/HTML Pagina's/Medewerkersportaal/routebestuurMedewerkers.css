@@ -448,6 +448,117 @@ nav a.active {
     box-shadow: none;
 }
 
+/* Voeg deze regels toe aan routebestuurMedewerkers.css */
+
+.stops-section {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+}
+
+.stops-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.stops-title {
+    margin: 0 !important;
+    color: var(--dark) !important;
+    font-size: 12px !important;
+    font-weight: 700;
+}
+
+.stops-heading small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.add-stop-button,
+.remove-stop-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 700;
+    transition: background-color var(--transition), color var(--transition), transform var(--transition);
+}
+
+.add-stop-button {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 8px 11px;
+    color: var(--white);
+    background: var(--green);
+    font-size: 10px;
+}
+
+.add-stop-button:hover {
+    background: var(--green-dark);
+    transform: translateY(-1px);
+}
+
+.stops-container {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.stop-row {
+    display: grid;
+    grid-template-columns: 25px minmax(0, 1fr) 32px;
+    align-items: center;
+    gap: 8px;
+}
+
+.stop-number {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.stop-row input {
+    margin-top: 0;
+}
+
+.remove-stop-button {
+    width: 32px;
+    height: 32px;
+    color: #8b4b42;
+    background: #f4e9e6;
+    font-size: 11px;
+}
+
+.remove-stop-button:hover {
+    color: var(--white);
+    background: #8b4b42;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+    .stops-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .add-stop-button {
+        width: 100%;
+    }
+}
+
+
 /* Responsive */
 
 @media (max-width: 1000px) {

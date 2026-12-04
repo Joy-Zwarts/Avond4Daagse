@@ -1,66 +1,69 @@
-const POSTS_KEY = 'avond4daagse-communicatieberichten';
-const POSTS_JSON_URL = './communicatieberichten.json';
+const POSTS_KEY = "avond4daagse-communicatieberichten";
+const POSTS_JSON_URL = "./communicatieberichten.json";
 
-const escapeHtml = (value = '') => String(value).replace(/[&<>'"]/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+const escapeHtml = (value = "") => String(value).replace(/[&<>'"]/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "'": "&#39;",
+    '"': "&quot;"
 }[character]));
-
-function postTemplate(post) {
-    const image = post.afbeelding || '../../Images/schoolkids.png';
-    const alt = post.alt || post.titel || 'Nieuwsbericht';
-
-    return `
-        <article class="card post" id="${escapeHtml(post.id)}">
-            <div class="post-image">
-                <img class="newsCover" src="${escapeHtml(image)}" alt="${escapeHtml(alt)}">
-            </div>
-            <h2>${escapeHtml(post.titel)}</h2>
-            <p>${escapeHtml(post.beschrijving)}</p>
-            <a class="read-more" href="#${escapeHtml(post.id)}">Lees meer <span aria-hidden="true">→</span></a>
-            <p class="post-full" hidden>${escapeHtml(post.inhoud || post.beschrijving)}</p>
-        </article>`;
-}
 
 function getSavedPosts() {
     try {
-        return JSON.parse(localStorage.getItem(POSTS_KEY) || '[]');
+        const saved = JSON.parse(localStorage.getItem(POSTS_KEY) || "[]");
+        return Array.isArray(saved) ? saved : [];
     } catch {
         return [];
     }
 }
 
+function mergePosts(jsonPosts) {
+    const savedPosts = getSavedPosts();
+    const savedById = new Map(savedPosts.map(post => [String(post.id), post]));
+
+    return jsonPosts.map(post => savedById.get(String(post.id)) || post)
+        .concat(savedPosts.filter(saved => !jsonPosts.some(post => String(post.id) === String(saved.id))));
+}
+
+function postTemplate(post) {
+    const id = encodeURIComponent(post.id || crypto.randomUUID());
+    const image = escapeHtml(post.afbeelding || "../../Images/schoolkids.png");
+    const alt = escapeHtml(post.alt || post.titel || "Nieuwsbericht");
+
+    return `
+        <article class="card post">
+            <div class="post-image">
+                <img class="newsCover" src="${image}" alt="${alt}">
+            </div>
+            <h2>${escapeHtml(post.titel || "Zonder titel")}</h2>
+            <p>${escapeHtml(post.beschrijving || "")}</p>
+            <a class="read-more" href="communicatieBeheerEditPost.html?artikel=${id}">
+                Lees meer <span aria-hidden="true">→</span>
+            </a>
+        </article>`;
+}
+
 async function loadPosts() {
-    const list = document.querySelector('.post-list');
+    const list = document.querySelector(".post-list");
     if (!list) return;
 
     try {
-        const response = await fetch(POSTS_JSON_URL, { cache: 'no-store' });
+        const response = await fetch(POSTS_JSON_URL, { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const jsonPosts = await response.json();
-        const posts = [...getSavedPosts(), ...jsonPosts];
-
+        const posts = mergePosts(Array.isArray(jsonPosts) ? jsonPosts : []);
         list.innerHTML = posts.length
-            ? posts.map(postTemplate).join('')
-            : '<p>Er zijn nog geen nieuwsberichten.</p>';
+            ? posts.map(postTemplate).join("")
+            : "<p>Er zijn nog geen nieuwsberichten.</p>";
     } catch (error) {
-        list.innerHTML = `
-            <p>De nieuwsberichten konden niet worden geladen.</p>
-            <p class="load-error">Open deze pagina via een lokale webserver (bijvoorbeeld VS Code Live Server). Een JSON-bestand kan niet met <code>fetch()</code> worden geladen wanneer je het HTML-bestand rechtstreeks opent.</p>`;
-        console.error('Fout bij laden van communicatieberichten.json:', error);
+        const posts = getSavedPosts();
+        list.innerHTML = posts.length
+            ? posts.map(postTemplate).join("")
+            : `<p class="load-error">De nieuwsberichten konden niet worden geladen. Open deze pagina via een lokale webserver.</p>`;
+        console.error("Fout bij laden van communicatieberichten.json:", error);
     }
 }
 
-document.addEventListener('click', event => {
-    const link = event.target.closest('.read-more');
-    if (!link) return;
-
-    event.preventDefault();
-    const fullText = link.parentElement.querySelector('.post-full');
-    const showFullText = fullText.hidden;
-
-    fullText.hidden = !showFullText;
-    link.firstChild.textContent = showFullText ? 'Toon minder ' : 'Lees meer ';
-});
-
-document.addEventListener('DOMContentLoaded', loadPosts);
+document.addEventListener("DOMContentLoaded", loadPosts);
