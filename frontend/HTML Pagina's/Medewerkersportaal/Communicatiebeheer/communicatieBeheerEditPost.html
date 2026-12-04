@@ -62,6 +62,17 @@
                 <input id="edit-description" type="text" required>
                 <label for="edit-content">Inhoud</label>
                 <textarea id="edit-content" rows="14" required></textarea>
+                <small class="markdown-help">
+                    Markdown toegestaan: <code>**vet**</code>, <code>*cursief*</code>,
+                    <code># kop</code>, <code>- lijst</code> en
+                    <code>[link](https://voorbeeld.nl)</code>.
+                </small>
+                <section class="markdown-preview" aria-live="polite">
+                    <h3>Voorbeeld van de opmaak</h3>
+                    <div id="edit-markdown-preview" class="markdown-preview-content">
+                        <p class="preview-empty">Je voorbeeld verschijnt hier.</p>
+                    </div>
+                </section>
                 <div class="actions">
                     <button id="cancel-edit" class="secondary" type="button">Annuleren</button>
                     <button class="primary" type="submit">Wijzigingen opslaan</button>

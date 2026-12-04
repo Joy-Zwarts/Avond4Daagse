@@ -84,6 +84,95 @@ function escapeHtml(value = "") {
     }[character]));
 }
 
+function renderMarkdown(markdown = "") {
+    const lines = escapeHtml(markdown).replace(/\r\n?/g, "\n").split("\n");
+    const output = [];
+    let inList = false;
+    let inCode = false;
+    let codeLines = [];
+    let paragraph = [];
+
+    const inline = value => value
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+        .replace(/_([^_]+)_/g, "<em>$1</em>");
+
+    const closeList = () => {
+        if (inList) {
+            output.push("</ul>");
+            inList = false;
+        }
+    };
+
+    const closeParagraph = () => {
+        if (paragraph.length) {
+            output.push(`<p>${inline(paragraph.join("<br>"))}</p>`);
+            paragraph = [];
+        }
+    };
+
+    lines.forEach(line => {
+        if (line.trim() === "```") {
+            closeParagraph();
+            closeList();
+            if (inCode) {
+                output.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+                codeLines = [];
+            }
+            inCode = !inCode;
+            return;
+        }
+
+        if (inCode) {
+            codeLines.push(line);
+            return;
+        }
+
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const unorderedItem = line.match(/^\s*[-*]\s+(.+)$/);
+        const orderedItem = line.match(/^\s*\d+\.\s+(.+)$/);
+
+        if (heading) {
+            closeParagraph();
+            closeList();
+            const level = heading[1].length;
+            output.push(`<h${level + 2}>${inline(heading[2])}</h${level + 2}>`);
+        } else if (unorderedItem || orderedItem) {
+            closeParagraph();
+            const listTag = orderedItem ? "ol" : "ul";
+            if (!inList) {
+                output.push(`<${listTag}>`);
+                inList = true;
+            }
+            output.push(`<li>${inline((unorderedItem || orderedItem)[1])}</li>`);
+        } else if (!line.trim()) {
+            closeParagraph();
+            closeList();
+        } else {
+            paragraph.push(line);
+        }
+    });
+
+    closeParagraph();
+    closeList();
+    if (inCode) output.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+    return output.join("");
+}
+
+function updateMarkdownPreview() {
+    const preview = $("#edit-markdown-preview");
+    const content = $("#edit-content")?.value || "";
+
+    if (!preview) return;
+
+    preview.innerHTML = content.trim()
+        ? renderMarkdown(content)
+        : '<p class="preview-empty">Je voorbeeld verschijnt hier.</p>';
+}
+
 function render() {
     if (!post) {
         $("#load-message").textContent = "Dit nieuwsbericht bestaat niet of is verwijderd.";
@@ -101,10 +190,7 @@ function render() {
     $("#news-image").alt = post.alt || post.titel || "Nieuwsbericht";
 
     const content = post.inhoud || post.beschrijving || "";
-    $("#news-content").innerHTML = content
-        .split(/\n{2,}/)
-        .map(paragraph => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`)
-        .join("");
+    $("#news-content").innerHTML = renderMarkdown(content);
 }
 
 function openEdit() {
@@ -126,6 +212,7 @@ function openEdit() {
         imageName.textContent = "JPG of PNG tot 10 MB";
     }
 
+    updateMarkdownPreview();
     $("#edit-form").hidden = false;
     $("#edit-button").hidden = true;
     $("#save-message").textContent = "";
@@ -137,6 +224,8 @@ function closeEdit() {
     $("#edit-button").hidden = false;
     $("#save-message").textContent = "";
 }
+
+$("#edit-content")?.addEventListener("input", updateMarkdownPreview);
 
 $("#edit-button").addEventListener("click", openEdit);
 $("#cancel-edit").addEventListener("click", closeEdit);
