@@ -69,100 +69,81 @@
               </article>
 
               <article class="card stat">
-                  <b>3</b>
-                  Open taken
-                  <div class="muted">Actieve taken</div>
+                  <b id="open-request-count">—</b>
+                  Schoolaanvragen
+                  <div class="muted">Nog te beoordelen</div>
               </article>
+          </section>
+
+          <section class="card request-card" aria-labelledby="request-title">
+              <div class="request-heading">
+                  <div>
+                      <h2 id="request-title" class="panel-title">Aanmeldingen contactpersonen scholen</h2>
+                      <p class="muted">Keur de openstaande aanmeldingen goed of wijs ze af.</p>
+                  </div>
+                  <button id="refresh-requests" class="secondary-button" type="button">Vernieuwen</button>
+              </div>
+
+              <p id="request-message" class="request-message" role="status"></p>
+
+              <div class="request-table-wrapper">
+                  <table class="table request-table">
+                      <thead>
+                          <tr>
+                              <th>Contactpersoon</th>
+                              <th>E-mailadres</th>
+                              <th>Telefoonnummer</th>
+                              <th>School</th>
+                              <th>Aangevraagd op</th>
+                              <th>Acties</th>
+                          </tr>
+                      </thead>
+                      <tbody id="request-table-body"></tbody>
+                  </table>
+              </div>
           </section>
 
           <section class="card table-card">
               <h2 class="panel-title">Recente inschrijvingen</h2>
-
               <table class="table">
-                  <tr>
-                      <th>Naam contactpersoon</th>
-                      <th>Aantal kinderen</th>
-                      <th>School</th>
-                  </tr>
-                  <tr>
-                      <td>Noah de Boer</td>
-                      <td>2</td>
-                      <td>De Paradijsvogel</td>
-                  </tr>
-                  <tr>
-                      <td>Lisa van Dijk</td>
-                      <td>1</td>
-                      <td>CBS Molenwiek</td>
-                  </tr>
-                  <tr>
-                      <td>Yassir El Amrani</td>
-                      <td>3</td>
-                      <td>De Piramide</td>
-                  </tr>
-                  <tr>
-                      <td>Emma Jansen</td>
-                      <td>1</td>
-                      <td>Het Kristal</td>
-                  </tr>
+                  <thead>
+                      <tr>
+                          <th>Naam contactpersoon</th>
+                          <th>Aantal kinderen</th>
+                          <th>School</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      <tr><td>Noah de Boer</td><td>2</td><td>De Paradijsvogel</td></tr>
+                      <tr><td>Lisa van Dijk</td><td>1</td><td>CBS Molenwiek</td></tr>
+                      <tr><td>Yassir El Amrani</td><td>3</td><td>De Piramide</td></tr>
+                      <tr><td>Emma Jansen</td><td>1</td><td>Het Kristal</td></tr>
+                  </tbody>
               </table>
           </section>
 
           <section class="grid triple">
               <article class="card small-panel">
                   <h2 class="panel-title">Vrijwilligers om in te delen</h2>
-                  <div class="person-row">
-                      <i class="initial">JD</i>
-                      Jan de Vries
-                  </div>
-                  <div class="person-row">
-                      <i class="initial">SM</i>
-                      Sarah Meijer
-                  </div>
-                  <div class="person-row">
-                      <i class="initial">PK</i>
-                      Peter Klaassen
-                  </div>
+                  <div class="person-row"><i class="initial">JD</i>Jan de Vries</div>
+                  <div class="person-row"><i class="initial">SM</i>Sarah Meijer</div>
+                  <div class="person-row"><i class="initial">PK</i>Peter Klaassen</div>
               </article>
 
               <article class="card small-panel">
                   <h2 class="panel-title">Open taken</h2>
                   <div class="task">
-                    <input
-                        class="task-checkbox"
-                        type="checkbox"
-                        id="task-contactregelaars"
-                        data-task-id="contactregelaars"
-                        checked>
-
-                    <label for="task-contactregelaars">
-                        Werk contactregelaars uit
-                    </label>
-                </div>
-
-                <div class="task">
-                    <input
-                        class="task-checkbox"
-                        type="checkbox"
-                        id="task-wervers"
-                        data-task-id="wervers">
-
-                    <label for="task-wervers">
-                        Zorg dat wervers en deelnemers worden doorgegeven
-                    </label>
-                </div>
-
-                <div class="task">
-                    <input
-                        class="task-checkbox"
-                        type="checkbox"
-                        id="task-vrijwilligers"
-                        data-task-id="vrijwilligers"
-                        checked>
-
-                    <label for="task-vrijwilligers">
-                        Plan vrijwilligers in
-                    </label>
-                </div>
+                      <input class="task-checkbox" type="checkbox" id="task-contactregelaars" data-task-id="contactregelaars" checked>
+                      <label for="task-contactregelaars">Werk contactregelaars uit</label>
+                  </div>
+                  <div class="task">
+                      <input class="task-checkbox" type="checkbox" id="task-wervers" data-task-id="wervers">
+                      <label for="task-wervers">Zorg dat wervers en deelnemers worden doorgegeven</label>
+                  </div>
+                  <div class="task">
+                      <input class="task-checkbox" type="checkbox" id="task-vrijwilligers" data-task-id="vrijwilligers" checked>
+                      <label for="task-vrijwilligers">Plan vrijwilligers in</label>
+                  </div>
               </article>
 
               <article class="card small-panel">
@@ -173,6 +154,7 @@
               </article>
           </section>
       </main>
+
       <script type="module" src="bestuurdersdashboard.js"></script>
   </body>
 </html>
