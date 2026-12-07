@@ -5,6 +5,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Bestuurdersdashboard</title>
       <link rel="stylesheet" href="bestuurdersdashboard.css">
+      <link rel="stylesheet" href="Communicatiebeheer/sponsorbeheer.css">
       <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
   </head>
   <body>
@@ -36,7 +37,7 @@
               <a href="routebestuurMedewerkers.html">Routebeheer</a>
               <a href="roostersMedewerkers.html">Roosters</a>
               <a href="Financieel Dashboard/financieelDashboardOverzicht.html">Financieel dashboard</a>
-              <a href="communicatiebeheerMedewerkers.html">Communicatiebeheer</a>
+              <a href="Communicatiebeheer/communicatiebeheerMedewerkers.html">Communicatiebeheer</a>
               <a href="contactAfhandelingMedewerkers.html">Contact</a>
               <a href="Gebruikersbeheer/gebruikersbeheer.html">Gebruikersbeheer</a>
               <a href="mijnSchemaMedewerkers.html">Mijn Schema</a>
@@ -188,6 +189,19 @@
               </table>
           </section>
 
+          <section id="sponsorbeheer" class="card request-card" aria-labelledby="sponsorbeheer-titel">
+              <div class="request-heading">
+                  <div>
+                      <h2 class="panel-title" id="sponsorbeheer-titel">Sponsorbeheer</h2>
+                      <p class="muted">Deze sponsoren staan op de homepages voor deelnemers en scholen.</p>
+                  </div>
+                  <button type="button" class="primary-button" id="sponsor-toevoegen">Sponsor toevoegen</button>
+              </div>
+              <p id="sponsor-status" role="status"></p>
+              <ul id="sponsor-lijst" aria-label="Sponsoren"></ul>
+              <a href="../Deelnemers pagina's/homeDeelnemers.html#sponsoren">Bekijk sponsoren op de deelnemerswebsite →</a>
+          </section>
+
           <section class="grid triple">
               <article class="card small-panel">
                   <h2 class="panel-title">Vrijwilligers om in te delen</h2>
@@ -221,6 +235,31 @@
           </section>
       </main>
 
+      <dialog aria-labelledby="sponsor-formuliertitel" id="sponsor-dialog">
+          <form id="sponsor-formulier">
+              <h2 class="panel-title" id="sponsor-formuliertitel">Sponsor toevoegen</h2>
+              <label for="sponsor-naam">Naam (verplicht)</label>
+              <input id="sponsor-naam" name="naam" required>
+              <label for="sponsor-beschrijving">Beschrijving</label>
+              <textarea id="sponsor-beschrijving" name="beschrijving" rows="3"></textarea>
+              <label for="sponsor-website">Website-URL</label>
+              <input id="sponsor-website" name="website" type="url" placeholder="https://voorbeeld.nl">
+              <label for="sponsor-logo">Logo</label>
+              <input id="sponsor-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-hulp">
+              <small id="logo-hulp">Kies een PNG-, JPG- of WebP-afbeelding.</small>
+              <div id="logo-voorbeeld" hidden>
+                  <img alt="Voorbeeld van het sponsorlogo">
+                  <button class="secondary-button" type="button" id="logo-wissen">Logo verwijderen</button>
+              </div>
+              <p id="sponsor-fout" role="alert"></p>
+              <div class="sponsor-acties">
+                  <button class="secondary-button" type="button" id="sponsor-annuleren">Annuleren</button>
+                  <button class="primary-button" type="submit">Opslaan</button>
+              </div>
+          </form>
+      </dialog>
+
       <script type="module" src="bestuurdersdashboard.js"></script>
+      <script type="module" src="Communicatiebeheer/sponsorbeheer.js"></script>
   </body>
 </html>

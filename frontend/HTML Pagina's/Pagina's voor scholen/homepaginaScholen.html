@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Avond4daagse voor scholen</title>
-    <link rel="stylesheet" href="homepaginaScholen.css">
+    <link rel="stylesheet" href="homepaginascholen.css">
+    <link rel="stylesheet" href="../Sponsoren/sponsorKaarten.css">
+    <script type="module" src="../Sponsoren/sponsorKaarten.js"></script>
 
     <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
 </head>
@@ -90,33 +92,9 @@
             </div>
             <a class="primary-button" href="aanmeldpaginaScholen.html">Aanmelden</a>
         </section>
-        <section class="sponsorCards">
-            <h2>Sponsoren</h2>
-            <div class="sponsorGrid">
-                <article class="sponsorCard">
-                    <span class="sponsorLogo">
-                        <img src="../Images/asrLogo.png" alt="ASR logo">
-                    </span>
-                    <h3>Hoofdsponsor ASR</h3>                        
-                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-                </article>
-
-                <article class="sponsorCard">
-                    <span class="sponsorLogo">
-                        <img src="../Images/plusLogo.png" alt="Plus logo">
-                    </span>
-                    <h3>Evenementensponsor Plus</h3>
-                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-                </article>
-
-                <article class="sponsorCard">
-                    <span class="sponsorLogo">
-                        <img src="../Images/jantjeBetonLogo.jpg" alt="Jantje Beton logo">
-                    </span>
-                    <h3>Evenementensponsor Jantje Beton</h3>                        
-                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-                </article>
-            </div>
+        <section class="sponsorCards" id="sponsoren" aria-labelledby="sponsoren-titel">
+            <h2 id="sponsoren-titel">Sponsoren</h2>
+            <div class="sponsorGrid" aria-live="polite">Sponsoren laden…</div>
         </section>
     </main>
     <footer>

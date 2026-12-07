@@ -218,6 +218,8 @@ nav a.active {
 
 .toolbar {
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     justify-content: flex-end;
     margin: 8px 0 20px;
 }
