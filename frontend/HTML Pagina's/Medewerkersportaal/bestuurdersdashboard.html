@@ -49,6 +49,72 @@
       </section>
 
       <main class="container">
+        <section class="card event-edit-card" aria-labelledby="event-edit-title">
+    <div class="event-edit-heading">
+        <div>
+            <h2 id="event-edit-title" class="panel-title">
+                Komende Avond4Daagse
+            </h2>
+            <p class="muted">
+                Pas de informatie van het komende event aan.
+            </p>
+        </div>
+        <span id="event-edit-id" class="event-id-label"></span>
+    </div>
+
+    <form id="upcoming-event-form" novalidate>
+        <div class="event-form-grid">
+            <label>
+                Naam event
+                <input
+                    id="event-name"
+                    name="naam"
+                    type="text"
+                    maxlength="200"
+                    required>
+            </label>
+
+            <label>
+                Startdatum
+                <input
+                    id="event-start-date"
+                    name="startdatum"
+                    type="date"
+                    required>
+            </label>
+
+            <label>
+                Einddatum
+                <input
+                    id="event-end-date"
+                    name="einddatum"
+                    type="date"
+                    required>
+            </label>
+        </div>
+
+        <div class="event-form-actions">
+            <button
+                id="event-reset-button"
+                class="secondary-button"
+                type="button">
+                Ongedaan maken
+            </button>
+            <button
+                id="event-save-button"
+                class="primary-button"
+                type="submit">
+                Opslaan
+            </button>
+        </div>
+
+        <p
+            id="event-edit-message"
+            class="event-edit-message"
+            role="status"
+            aria-live="polite"></p>
+    </form>
+</section>
           <section class="grid stats">
               <article class="card stat">
                   <b>43</b>
