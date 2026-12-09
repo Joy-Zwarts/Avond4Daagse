@@ -367,3 +367,6 @@ C:\Users\jelle1710\.vscode\avond4daagse project\Avond4Daagse\backend\Avond4Daags
 C:\Users\jelle1710\.vscode\avond4daagse project\Avond4Daagse\backend\Avond4Daagse\obj\Debug\net10.0\Avond4Daagse.pdb
 C:\Users\jelle1710\.vscode\avond4daagse project\Avond4Daagse\backend\Avond4Daagse\obj\Debug\net10.0\Avond4Daagse.genruntimeconfig.cache
 C:\Users\jelle1710\.vscode\avond4daagse project\Avond4Daagse\backend\Avond4Daagse\obj\Debug\net10.0\ref\Avond4Daagse.dll
+C:\Users\joyzw\SE3Project\Avond4Daagse\backend\Avond4Daagse\bin\Debug\net10.0\System.Formats.Asn1.dll
+C:\Users\joyzw\SE3Project\Avond4Daagse\backend\Avond4Daagse\bin\Debug\net10.0\System.Security.Cryptography.Pkcs.dll
+C:\Users\joyzw\SE3Project\Avond4Daagse\backend\Avond4Daagse\bin\Debug\net10.0\runtimes\win\lib\net10.0\System.Security.Cryptography.Pkcs.dll

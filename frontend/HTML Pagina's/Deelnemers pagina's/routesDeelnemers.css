@@ -252,8 +252,16 @@ main {
     display: grid;
     grid-template-columns: 180px minmax(0, 1fr);
     width: 100%;
-    min-height: 372px;
     background: #dfe5d7;
+}
+
+.routePreview {
+    height: auto;
+    min-height: 0;
+    padding: 22px 24px;
+    overflow-y: visible;
+    color: var(--dark-green-text);
+    background: var(--white);
 }
 
 .informatieBlok {
@@ -737,14 +745,6 @@ footer {
     background: var(--white);
 }
 
-.routePreview {
-    min-height: 372px;
-    padding: 22px 24px;
-    overflow-y: auto;
-    color: var(--dark-green-text);
-    background: var(--white);
-}
-
 .routePreview h4 {
     margin: 0 0 14px;
     color: var(--dark-green);
@@ -978,5 +978,248 @@ footer {
 
     .routeDivider {
         margin: 0 0 30px;
+    }
+}
+
+.cardMiddle {
+    min-height: 0;
+    align-items: stretch;
+}
+
+.routeContent {
+    min-height: 0;
+}
+
+.routePreview {
+    min-height: 0;
+    height: auto;
+}
+
+.routeMap[hidden],
+.backToDirectionsButton[hidden],
+.directionsList li[hidden] {
+    display: none !important;
+}
+
+.routeMap:not([hidden]) {
+    display: block;
+    width: 100%;
+    height: 420px;
+    min-height: 420px;
+}
+
+/* Elke klik toont twee extra route-stappen */
+.showMoreDirections {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: 18px 0 0;
+    padding: 11px 16px;
+    border: 1px solid rgba(88, 119, 25, 0.35);
+    border-radius: 10px;
+    color: var(--dark-green-text);
+    background: rgba(168, 187, 51, 0.28);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.showMoreDirections:hover {
+    background: rgba(168, 187, 51, 0.48);
+    transform: translateY(-1px);
+}
+
+/* Terug van kaart naar routebeschrijving */
+.backToDirectionsButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin: 12px 0 0;
+    padding: 10px 16px;
+    border: 1px solid rgba(88, 119, 25, 0.35);
+    border-radius: 10px;
+    color: var(--dark-green-text);
+    background: rgba(168, 187, 51, 0.28);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.backToDirectionsButton:hover {
+    background: rgba(168, 187, 51, 0.48);
+}
+
+/* Routecards niet naar dezelfde hoogte laten uitrekken */
+.eveningGroup {
+    align-items: start;
+}
+
+.routeEntry {
+    align-self: start;
+    height: max-content;
+}
+
+.routeEntry .routeCard {
+    flex: none;
+    height: auto;
+}
+
+.cardMiddle {
+    min-height: 0;
+    height: auto;
+}
+
+.routePreview {
+    min-height: 0;
+    height: auto;
+}
+
+.routeMap[hidden] {
+    display: none !important;
+}
+
+.routeMap:not([hidden]) {
+    display: block;
+    width: 100%;
+    height: 420px;
+    min-height: 420px;
+}
+
+/* Voorzieningen in één gezamenlijke kaart */
+.informationCards {
+    display: block;
+    width: 100%;
+    margin-top: 42px;
+    padding: 28px;
+    border: 1px solid var(--light-grey-border);
+    border-radius: 20px;
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+/* Alle vijf voorzieningen naast elkaar */
+.informationGrid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.informationGrid .infoItem {
+    min-width: 0;
+    min-height: 108px;
+    padding: 16px;
+}
+
+/* Tablet */
+@media (max-width: 1200px) {
+    .informationGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Kleinere schermen */
+@media (max-width: 850px) {
+    .informationGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobiel */
+@media (max-width: 550px) {
+    .informationCards {
+        padding: 22px;
+    }
+
+    .informationGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Informatiekaarten niet uitrekken over de volledige routehoogte */
+.informatieBlok {
+    align-self: start;
+    justify-content: flex-start;
+    gap: 12px;
+}
+
+.informatieBlok section {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 16px 14px;
+}
+
+.informatieBlok h4 {
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.informatieBlok p {
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+/* Zorg dat de linkerkolom niet dezelfde hoogte forceert */
+.cardMiddle {
+    align-items: start;
+}
+
+.informatieBlok {
+    height: max-content;
+}
+
+@media (max-width: 650px) {
+    .informatieBlok section {
+        padding: 14px 12px;
+    }
+
+    .informatieBlok h4 {
+        font-size: 11px;
+    }
+
+    .informatieBlok p {
+        font-size: 10px;
+    }
+}
+
+.routeActions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    margin-top: 14px;
+}
+
+.routeActions .routeButton,
+.routePdfButton {
+    flex: 1;
+    width: auto;
+    margin: 0;
+}
+
+.routePdfButton {
+    min-height: 42px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--dark-green);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+}
+
+.routePdfButton:hover {
+    background: var(--green);
+}
+
+@media (max-width: 550px) {
+    .routeActions {
+        flex-direction: column;
     }
 }

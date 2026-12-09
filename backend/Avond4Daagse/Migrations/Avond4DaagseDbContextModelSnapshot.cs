@@ -802,6 +802,9 @@ namespace Avond4Daagse.Migrations
                     b.Property<decimal>("RouteLengte")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("RoutePdf")
+                        .HasColumnType("text");
+
                     b.Property<string>("Routebeschrijving")
                         .IsRequired()
                         .HasColumnType("text");

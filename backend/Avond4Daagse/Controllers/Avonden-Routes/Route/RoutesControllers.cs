@@ -51,14 +51,12 @@ public class RoutesController : ControllerBase
 
         var routes = await _context.AvondRoutes
             .Where(ar => ar.AvondId == avondId)
-            .Include(ar => ar.Route)
-                .ThenInclude(r => r!.RouteVoorzieningen)
-                    .ThenInclude(rv => rv.Voorziening)
             .Select(ar => new
             {
                 ar.RouteId,
                 ar.Starttijd,
                 ar.Eindtijd,
+
                 Route = new
                 {
                     ar.Route!.RouteId,
@@ -67,6 +65,18 @@ public class RoutesController : ControllerBase
                     ar.Route.RouteLengte,
                     ar.Route.KorteBeschrijving,
                     ar.Route.Routebeschrijving,
+                    ar.Route.RoutePdf,
+
+                    Tussenstops = ar.Route.Tussenstops
+                        .OrderBy(t => t.Volgorde)
+                        .Select(t => new
+                        {
+                            t.TussenstopId,
+                            t.Volgorde,
+                            t.Locatie
+                        })
+                        .ToList(),
+
                     Voorzieningen = ar.Route.RouteVoorzieningen
                         .Select(rv => new
                         {
@@ -240,5 +250,104 @@ public class RoutesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    [HttpPost("{id:int}/pdf")]
+    [RequestSizeLimit(10_000_000)]
+    public async Task<IActionResult> UploadPdf(int id, IFormFile bestand)
+    {
+        var route = await _context.Routes.FindAsync(id);
+
+        if (route is null)
+        {
+            return NotFound("De route bestaat niet.");
+        }
+
+        if (bestand is null || bestand.Length == 0)
+        {
+            return BadRequest("Selecteer een PDF-bestand.");
+        }
+
+        var extensie = Path.GetExtension(bestand.FileName);
+
+        if (!string.Equals(extensie, ".pdf", StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(bestand.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Alleen PDF-bestanden zijn toegestaan.");
+        }
+
+        var uploadMap = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "wwwroot",
+            "route-pdfs");
+
+        Directory.CreateDirectory(uploadMap);
+
+        var bestandsnaam = $"route-{id}-{Guid.NewGuid():N}.pdf";
+        var volledigPad = Path.Combine(uploadMap, bestandsnaam);
+
+        await using (var stream = new FileStream(volledigPad, FileMode.CreateNew))
+        {
+            await bestand.CopyToAsync(stream);
+        }
+
+        if (!string.IsNullOrWhiteSpace(route.RoutePdf))
+        {
+            var oudPad = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot",
+                route.RoutePdf.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+
+            if (System.IO.File.Exists(oudPad))
+            {
+                System.IO.File.Delete(oudPad);
+            }
+        }
+
+        route.RoutePdf = $"/route-pdfs/{bestandsnaam}";
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            route.RouteId,
+            route.RoutePdf
+        });
+    }
+
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> GetPdf(int id)
+    {
+        var route = await _context.Routes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RouteId == id);
+
+        if (route is null)
+        {
+            return NotFound("De route bestaat niet.");
+        }
+
+        if (string.IsNullOrWhiteSpace(route.RoutePdf))
+        {
+            return NotFound("Voor deze route is nog geen PDF beschikbaar.");
+        }
+
+        var relatiefPad = route.RoutePdf
+            .TrimStart('/')
+            .Replace('/', Path.DirectorySeparatorChar);
+
+        var volledigPad = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "wwwroot",
+            relatiefPad);
+
+        if (!System.IO.File.Exists(volledigPad))
+        {
+            return NotFound("Het route-PDF-bestand bestaat niet meer.");
+        }
+
+        return PhysicalFile(
+            volledigPad,
+            "application/pdf",
+            enableRangeProcessing: true);
     }
 }
