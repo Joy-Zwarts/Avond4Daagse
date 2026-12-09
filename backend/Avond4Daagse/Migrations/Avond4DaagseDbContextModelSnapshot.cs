@@ -960,6 +960,10 @@ namespace Avond4Daagse.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SponsorId"));
 
+                    b.Property<string>("Beschrijving")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("LogoUrl")
                         .IsRequired()
                         .HasColumnType("text");

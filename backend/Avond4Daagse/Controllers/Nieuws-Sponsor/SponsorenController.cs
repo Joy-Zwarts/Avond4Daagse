@@ -84,6 +84,7 @@ public class SponsorenController : ControllerBase
         }
 
         sponsor.SponsorNaam = updatedSponsor.SponsorNaam;
+        sponsor.Beschrijving = updatedSponsor.Beschrijving;
         sponsor.LogoUrl = updatedSponsor.LogoUrl;
         sponsor.WebsiteUrl = updatedSponsor.WebsiteUrl;
 

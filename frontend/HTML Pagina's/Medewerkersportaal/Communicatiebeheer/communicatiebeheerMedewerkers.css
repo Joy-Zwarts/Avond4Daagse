@@ -502,3 +502,256 @@ code {
         transition-duration: 0.01ms !important;
     }
 }
+
+#sponsorbeheer { margin-bottom: 20px; scroll-margin-top: 16px; }
+#sponsorbeheer a { color: var(--green); text-decoration: underline; }
+#sponsor-status:empty, #sponsor-fout:empty { margin: 0; }
+#sponsor-lijst { margin: 15px 0; padding: 0; list-style: none; }
+#sponsor-lijst li, .sponsor-acties, #logo-voorbeeld:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+#sponsor-lijst li { padding: 14px 0; border-top: 1px solid var(--line); }
+#sponsor-lijst .sponsor-info { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+#sponsor-lijst h3 { margin: 0; font-size: 15px; }
+#sponsor-lijst p { margin: 4px 0; white-space: pre-line; }
+#sponsor-lijst img, #logo-voorbeeld img { width: 72px; height: 50px; object-fit: contain; }
+#sponsor-lijst .verwijderen, #sponsor-fout { color: #962e2e; }
+
+#sponsor-dialog {
+    width: min(460px, calc(100% - 28px));
+    max-height: 90vh;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--dark);
+    box-shadow: var(--shadow-medium);
+}
+#sponsor-dialog::backdrop { background: rgb(23 32 51 / 45%); }
+#sponsor-formulier { display: grid; gap: 7px; }
+#sponsor-formulier label { margin-top: 8px; font-weight: 700; }
+#sponsor-formulier input, #sponsor-formulier textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #aeb5bc;
+    border-radius: 8px;
+    font: inherit;
+}
+#sponsor-formulier textarea { resize: vertical; }
+#sponsor-formulier .sponsor-acties { justify-content: flex-end; margin-top: 12px; }
+
+#sponsorbeheer {
+    margin-top: 24px;
+}
+
+#sponsorbeheer #sponsor-lijst {
+    margin: 18px 0;
+}
+
+/* Sponsorbeheer binnen communicatiebeheer */
+.request-card {
+    margin-top: 24px;
+    padding: 22px;
+}
+
+.request-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.request-heading .panel-title {
+    margin: 0 0 5px;
+}
+
+.panel-title {
+    color: var(--green);
+    font-size: 18px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+#sponsor-status {
+    min-height: 18px;
+    margin: 14px 0 8px;
+    color: var(--green);
+}
+
+#sponsor-lijst {
+    display: grid;
+    gap: 0;
+    margin: 16px 0;
+    padding: 0;
+    list-style: none;
+}
+
+#sponsor-lijst li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+}
+
+#sponsor-lijst img {
+    flex: 0 0 auto;
+    width: 72px;
+    height: 54px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    object-fit: contain;
+    background: var(--white);
+}
+
+#sponsor-lijst .sponsor-info {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+#sponsor-lijst h3 {
+    margin: 0 0 4px;
+    color: var(--green);
+    font-size: 15px;
+}
+
+#sponsor-lijst p {
+    margin: 0 0 5px;
+    color: var(--muted);
+    white-space: pre-line;
+}
+
+#sponsor-lijst a,
+#sponsorbeheer > a {
+    color: var(--green);
+    text-decoration: underline;
+}
+
+.secondary-button,
+.primary-button {
+    min-height: 36px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.primary-button {
+    border: 1px solid var(--green);
+    color: var(--white);
+    background: var(--green);
+}
+
+.primary-button:hover {
+    background: var(--green-dark);
+}
+
+.secondary-button {
+    border: 1px solid #cbd5b5;
+    color: var(--green);
+    background: #f6f8ee;
+}
+
+.secondary-button:hover {
+    background: var(--green-light);
+}
+
+#sponsor-lijst .verwijderen {
+    color: #962e2e;
+    border-color: #e5bcbc;
+    background: #fff5f5;
+}
+
+#sponsor-dialog {
+    width: min(460px, calc(100% - 28px));
+    max-height: 90vh;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--dark);
+    background: var(--white);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .22);
+}
+
+#sponsor-dialog::backdrop {
+    background: rgb(23 32 51 / 45%);
+}
+
+#sponsor-formulier {
+    display: grid;
+    gap: 7px;
+}
+
+#sponsor-formulier label {
+    margin-top: 8px;
+    font-weight: 700;
+}
+
+#sponsor-formulier input,
+#sponsor-formulier textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #aeb5bc;
+    border-radius: 8px;
+    font: inherit;
+}
+
+#sponsor-formulier textarea {
+    resize: vertical;
+}
+
+#logo-voorbeeld:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+#logo-voorbeeld img {
+    width: 72px;
+    height: 50px;
+    object-fit: contain;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+#sponsor-fout {
+    min-height: 18px;
+    color: #962e2e;
+}
+
+.sponsor-acties {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+    .request-heading {
+        flex-direction: column;
+    }
+
+    .request-heading .primary-button {
+        width: 100%;
+    }
+
+    #sponsor-lijst li {
+        align-items: flex-start;
+    }
+
+    .sponsor-acties {
+        flex-direction: column-reverse;
+    }
+
+    .sponsor-acties button {
+        width: 100%;
+    }
+}

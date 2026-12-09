@@ -6,7 +6,6 @@
     <title>Communicatiebeheer | Avond4daagse Den Haag</title>
     <link rel="stylesheet" href="communicatiebeheerMedewerkers.css">
     <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
-    <script src="communicatiebeheerMedewerkers.js" defer></script>
 </head>
 <body>
     <header>
@@ -31,10 +30,92 @@
     <section class="page-head"><h1>Communicatiebeheer</h1><p>Schrijf nieuws voor deelnemers en beheer de sponsoren van de Avond4Daagse.</p></section>
     <main class="container">
         <div class="toolbar">
-            <a class="button" href="../bestuurdersdashboard.html#sponsorbeheer">Sponsoren beheren</a>
             <a class="button" href="communicatiebeheerNieuwePost.html"><i class="fa-solid fa-square-pen" aria-hidden="true"></i> Schrijf een nieuwe post</a>
         </div>
         <section class="post-list" aria-live="polite"><p>Nieuwsberichten laden…</p></section>
+
+        <section id="sponsorbeheer" class="card request-card" aria-labelledby="sponsorbeheer-titel">
+            <div class="request-heading">
+                <div>
+                    <h2 class="panel-title" id="sponsorbeheer-titel">Sponsorbeheer</h2>
+                    <p class="muted">
+                        Deze sponsoren staan op de homepages voor deelnemers en scholen.
+                    </p>
+                </div>
+                <button type="button" class="primary-button" id="sponsor-toevoegen">
+                    Sponsor toevoegen
+                </button>
+            </div>
+
+            <p id="sponsor-status" role="status"></p>
+
+            <ul id="sponsor-lijst" aria-label="Sponsoren"></ul>
+        </section>
+
+        <dialog id="sponsor-dialog" aria-labelledby="sponsor-formuliertitel">
+            <form id="sponsor-formulier">
+                <h2 id="sponsor-formuliertitel" class="panel-title">
+                    Sponsor toevoegen
+                </h2>
+
+                <label for="sponsor-naam">Naam (verplicht)</label>
+                <input id="sponsor-naam" name="naam" required>
+
+                <label for="sponsor-beschrijving">Beschrijving</label>
+                <textarea
+                    id="sponsor-beschrijving"
+                    name="beschrijving"
+                    rows="3">
+                </textarea>
+
+                <label for="sponsor-website">Website-URL</label>
+                <input
+                    id="sponsor-website"
+                    name="website"
+                    type="url"
+                    placeholder="https://voorbeeld.nl">
+
+                <label for="sponsor-logo">Logo</label>
+                <input
+                    id="sponsor-logo"
+                    name="logo"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-describedby="logo-hulp">
+
+                <small id="logo-hulp">
+                    Kies een PNG-, JPG- of WebP-afbeelding.
+                </small>
+
+                <div id="logo-voorbeeld" hidden>
+                    <img alt="Voorbeeld van het sponsorlogo">
+                    <button
+                        class="secondary-button"
+                        type="button"
+                        id="logo-wissen">
+                        Logo verwijderen
+                    </button>
+                </div>
+
+                <p id="sponsor-fout" role="alert"></p>
+
+                <div class="sponsor-acties">
+                    <button
+                        class="secondary-button"
+                        type="button"
+                        id="sponsor-annuleren">
+                        Annuleren
+                    </button>
+
+                    <button
+                        class="primary-button"
+                        type="submit">
+                        Opslaan
+                    </button>
+                </div>
+            </form>
+        </dialog>
     </main>
+    <script type="module" src="communicatiebeheerMedewerkers.js"></script>
 </body>
 </html>
