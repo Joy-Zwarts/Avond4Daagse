@@ -2,6 +2,7 @@ const GOOGLE_MAPS_API_KEY =
     "AIzaSyAMvyVnmeVLrnbToSkyje2rToL5VMhIfAI";
 
 const API_BASE_URL = "http://localhost:8080/api";
+const TOTAL_EVENINGS = 4;
 
 let routeData = [];
 let selectedEvening = 1;
@@ -19,34 +20,66 @@ function escapeHtml(value) {
 
 function formatDate(value) {
     if (!value) return "Onbekende datum";
-    return new Date(`${value}T00:00:00`).toLocaleDateString("nl-NL", {
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-    });
+
+    return new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString(
+        "nl-NL",
+        { day: "numeric", month: "long", year: "numeric" }
+    );
 }
 
 function formatTime(value) {
-    return value ? value.slice(0, 5) : "-";
+    return value ? String(value).slice(0, 5) : "-";
+}
+
+function websiteAdres(value) {
+    if (!value) return "";
+
+    try {
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+    } catch {
+        return "";
+    }
+}
+
+function logoAdres(value) {
+    if (!value) return "";
+
+    if (
+        value.startsWith("data:image/") ||
+        /^https?:\/\//i.test(value)
+    ) {
+        return value;
+    }
+
+    if (value.startsWith("/")) {
+        return new URL(value, `${API_BASE_URL}/`).href;
+    }
+
+    return `../Images/${encodeURIComponent(value)}`;
+}
+
+function getRouteObject(apiRoute) {
+    return apiRoute.route ?? apiRoute;
 }
 
 function mapApiRoute(apiRoute, avond) {
-    const route = apiRoute.route;
+    const route = getRouteObject(apiRoute);
 
     return {
-        routeId: route.routeId,
+        routeId: route.routeId ?? route.id ?? null,
         evening: avond.avondnummer,
         date: formatDate(avond.datum),
-        time: `${formatTime(apiRoute.starttijd)} - ${formatTime(apiRoute.eindtijd)}`,
-        distance: `${String(route.routeLengte).replace(".", ",")} km`,
-        start: route.startlocatie,
-        end: route.eindlocatie,
-        note: route.korteBeschrijving,
+        time: `${formatTime(avond.starttijd ?? apiRoute.starttijd)} - ${formatTime(avond.eindtijd ?? apiRoute.eindtijd)}`,
+        distance: `${String(route.routeLengte ?? "").replace(".", ",")} km`,
+        start: route.startlocatie ?? "",
+        end: route.eindlocatie ?? "",
+        note: route.korteBeschrijving ?? "",
         pdf: route.routePdf ?? null,
         stops: (route.tussenstops ?? [])
             .slice()
-            .sort((a, b) => a.volgorde - b.volgorde)
-            .map(stop => stop.locatie)
+            .sort((a, b) => (a.volgorde ?? 0) - (b.volgorde ?? 0))
+            .map(stop => typeof stop === "string" ? stop : stop.locatie)
             .filter(Boolean),
         directions: (route.routebeschrijving ?? "")
             .split(/\r?\n/)
@@ -118,7 +151,8 @@ function createRouteCard(route, index) {
 
                 <div class="route-content">
                     ${createDirections(route)}
-                    <div class="school-route-map" id="${mapId}" aria-label="Kaart van avond ${route.evening}, ${escapeHtml(route.distance)}"></div>
+                    <div class="school-route-map" id="${mapId}"
+                         aria-label="Kaart van avond ${route.evening}, ${escapeHtml(route.distance)}"></div>
                 </div>
             </div>
 
@@ -128,12 +162,92 @@ function createRouteCard(route, index) {
                 </button>
                 ${route.pdf ? `
                     <button class="route-map-button pdf-route-button" type="button" data-route-index="${index}">
-                        <i class="fa-solid fa-file-pdf"></i> Open route-pdf
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                        Open route-pdf
                     </button>
                 ` : ""}
             </div>
         </article>
     `;
+}
+
+function createSponsorCard(sponsor) {
+    const website = websiteAdres(sponsor.website ?? sponsor.websiteUrl);
+    const card = document.createElement("article");
+    card.className = "sponsorCard";
+
+    if (website) {
+        card.setAttribute("role", "link");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", `Website van ${sponsor.naam ?? "sponsor"}`);
+        card.addEventListener("click", () => {
+            window.location.href = website;
+        });
+        card.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                window.location.href = website;
+            }
+        });
+    }
+
+    const logo = logoAdres(sponsor.logo ?? sponsor.logoUrl);
+    if (logo) {
+        const logoWrapper = document.createElement("span");
+        logoWrapper.className = "sponsorLogo";
+
+        const image = document.createElement("img");
+        image.src = logo;
+        image.alt = "";
+        image.loading = "lazy";
+        logoWrapper.append(image);
+        card.append(logoWrapper);
+    }
+
+    const info = document.createElement("div");
+    info.className = "sponsor-info";
+
+    const name = document.createElement("h3");
+    name.textContent = sponsor.naam ?? "Sponsor";
+    info.append(name);
+
+    if (sponsor.beschrijving) {
+        const description = document.createElement("p");
+        description.textContent = sponsor.beschrijving;
+        info.append(description);
+    }
+
+    card.append(info);
+    return card;
+}
+
+async function loadSponsors() {
+    const grid = document.querySelector("#sponsoren .sponsorGrid, #sponsorGrid, .sponsorGrid");
+    if (!grid) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/Sponsoren`);
+        if (!response.ok) throw new Error(`Sponsoren API-fout: ${response.status}`);
+
+        const result = await response.json();
+        const sponsors = Array.isArray(result)
+            ? result
+            : result.sponsoren ?? result.data ?? [];
+
+        grid.replaceChildren();
+
+        if (!sponsors.length) {
+            grid.textContent = "Er zijn momenteel geen sponsoren.";
+            return;
+        }
+
+        sponsors.forEach(sponsor => {
+            grid.append(createSponsorCard(sponsor));
+        });
+    } catch (error) {
+        console.error("Sponsoren konden niet worden geladen:", error);
+        grid.textContent = "De sponsoren konden niet worden geladen.";
+    }
 }
 
 async function loadRoutesFromApi(avondId) {
@@ -188,15 +302,17 @@ async function renderRoutes() {
 
     grid.innerHTML = `
         <div class="eveningSelector">
-            <button class="eveningArrow" id="previousEvening" type="button" ${selectedEvening === 1 ? "disabled" : ""}>
+            <button class="eveningArrow" id="previousEvening" type="button"
+                    aria-label="Vorige avond" ${selectedEvening === 1 ? "disabled" : ""}>
                 <i class="fa-solid fa-chevron-left"></i>
             </button>
             <div class="eveningSelectorContent">
                 <span>Routes bekijken</span>
-                <strong>Avond ${selectedEvening} van 4</strong>
+                <strong>Avond ${selectedEvening} van ${TOTAL_EVENINGS}</strong>
                 <small>${escapeHtml(routes[0]?.route.date ?? "Geen routes beschikbaar")}</small>
             </div>
-            <button class="eveningArrow" id="nextEvening" type="button" ${selectedEvening === 4 ? "disabled" : ""}>
+            <button class="eveningArrow" id="nextEvening" type="button"
+                    aria-label="Volgende avond" ${selectedEvening === TOTAL_EVENINGS ? "disabled" : ""}>
                 <i class="fa-solid fa-chevron-right"></i>
             </button>
         </div>
@@ -215,7 +331,7 @@ async function renderRoutes() {
     });
 
     document.querySelector("#nextEvening")?.addEventListener("click", async () => {
-        if (selectedEvening < 4) {
+        if (selectedEvening < TOTAL_EVENINGS) {
             selectedEvening++;
             await loadAndRenderRoutes();
         }
@@ -224,13 +340,18 @@ async function renderRoutes() {
     grid.querySelectorAll(".route-more-button").forEach(button => {
         button.addEventListener("click", () => {
             const list = button.closest(".route-preview").querySelector(".route-steps");
-            [...list.querySelectorAll("li[hidden]")].slice(0, 2).forEach(step => step.hidden = false);
+            [...list.querySelectorAll("li[hidden]")]
+                .slice(0, 2)
+                .forEach(step => step.hidden = false);
+
             if (!list.querySelector("li[hidden]")) button.remove();
         });
     });
 
     grid.querySelectorAll(".google-route-button").forEach(button => {
-        button.addEventListener("click", () => openGoogleMaps(routeData[Number(button.dataset.routeIndex)]));
+        button.addEventListener("click", () => {
+            openGoogleMaps(routeData[Number(button.dataset.routeIndex)]);
+        });
     });
 
     grid.querySelectorAll(".pdf-route-button").forEach(button => {
@@ -359,4 +480,9 @@ function openGoogleMaps(route) {
     window.open(url.href, "_blank", "noopener,noreferrer");
 }
 
-document.addEventListener("DOMContentLoaded", loadAndRenderRoutes);
+document.addEventListener("DOMContentLoaded", async () => {
+    await Promise.all([
+        loadAndRenderRoutes(),
+        loadSponsors()
+    ]);
+});

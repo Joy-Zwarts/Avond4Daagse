@@ -1,9 +1,0 @@
-.sponsorCard { overflow-wrap: anywhere; }
-.sponsorCard p { white-space: pre-line; }
-.sponsorCard a {
-    display: inline-block;
-    margin-top: 10px;
-    color: var(--dark-green-text);
-    font-weight: 700;
-    text-decoration: underline;
-}
