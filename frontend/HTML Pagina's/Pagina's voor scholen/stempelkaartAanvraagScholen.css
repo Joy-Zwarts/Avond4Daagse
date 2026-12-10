@@ -566,3 +566,44 @@ footer {
         animation-iteration-count: 1 !important;
     }
 }
+
+.footer-contactgegevens {
+    min-width: 0;
+}
+
+.footer-contactgegevens > strong {
+    display: block;
+    margin-bottom: 16px;
+}
+
+.footer-contactgegevens > span {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 12px;
+    color: #c4d0be;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.footer-contactgegevens > span:last-child {
+    margin-bottom: 0;
+}
+
+.footer-contactgegevens > span > i {
+    width: 16px;
+    color: #c4d0be;
+    text-align: center;
+}
+
+.footer-contactgegevens a {
+    display: inline;
+    margin: 0;
+    color: #c4d0be;
+}
+
+.footer-contactgegevens a:hover {
+    color: var(--white);
+}

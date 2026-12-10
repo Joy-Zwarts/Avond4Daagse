@@ -115,6 +115,59 @@
                 </div>
             </form>
         </dialog>
+
+        <section class="card contactgegevens-card" aria-labelledby="contactgegevens-titel">
+            <div class="contactgegevens-header">
+                <div>
+                    <h2 id="contactgegevens-titel">Contactgegevens organisatie</h2>
+                    <p>Beheer de contactgegevens die deelnemers kunnen gebruiken.</p>
+                </div>
+
+                <span class="contactgegevens-header-icon">
+                    <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+                </span>
+            </div>
+
+            <form id="contactgegevens-formulier" class="contactgegevens-form">
+                <div class="contactgegevens-field">
+                    <label for="contact-emailadres">E-mailadres</label>
+                    <input
+                        id="contact-emailadres"
+                        name="emailadres"
+                        type="email"
+                        required>
+                </div>
+
+                <div class="contactgegevens-field">
+                    <label for="contact-telefoonnummer">Telefoonnummer</label>
+                    <input
+                        id="contact-telefoonnummer"
+                        name="telefoonnummer"
+                        type="tel"
+                        required>
+                </div>
+
+                <div class="contactgegevens-field">
+                    <label for="contact-beschikbaarheid">Beschikbaarheid</label>
+                    <textarea
+                        id="contact-beschikbaarheid"
+                        name="beschikbaarheid"
+                        rows="3"
+                        required></textarea>
+                </div>
+
+                <p id="contactgegevens-status"
+                class="contactgegevens-status"
+                role="status"></p>
+
+                <button
+                    class="contactgegevens-save-button"
+                    type="submit">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    Contactgegevens opslaan
+                </button>
+            </form>
+        </section>
     </main>
     <script type="module" src="communicatiebeheerMedewerkers.js"></script>
 </body>

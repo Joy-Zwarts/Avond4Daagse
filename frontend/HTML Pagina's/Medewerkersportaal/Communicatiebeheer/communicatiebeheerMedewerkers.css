@@ -755,3 +755,153 @@ code {
         width: 100%;
     }
 }
+
+/* Contactgegevenskaart: nette veldindeling */
+
+.contactgegevens-card {
+    margin-top: 24px;
+    padding: 28px;
+}
+
+.contactgegevens-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 26px;
+}
+
+.contactgegevens-header h2 {
+    margin: 0 0 7px;
+    color: var(--green);
+    font-size: 20px;
+}
+
+.contactgegevens-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.contactgegevens-header-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    color: var(--white);
+    background: var(--green);
+    font-size: 18px;
+}
+
+/* Belangrijk: elk label bevat zijn eigen input/textarea. */
+.contactgegevens-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.contactgegevens-field {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+}
+
+.contactgegevens-field label {
+    color: var(--dark);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.contactgegevens-field input,
+.contactgegevens-field textarea {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    color: var(--ink);
+    background: var(--white);
+    font: inherit;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.contactgegevens-field textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.contactgegevens-field input:focus,
+.contactgegevens-field textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(64, 86, 36, 0.15);
+}
+
+.contactgegevens-status {
+    grid-column: 1 / -1;
+    min-height: 18px;
+    margin: 0;
+    color: var(--green);
+}
+
+.contactgegevens-status.error {
+    color: #962e2e;
+}
+
+.contactgegevens-save-button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 16px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--green);
+    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+    font-weight: 700;
+    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.contactgegevens-save-button:hover:not(:disabled) {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    box-shadow: 0 6px 14px rgba(64, 86, 36, 0.35);
+    transform: translateY(-2px);
+}
+
+.contactgegevens-save-button:disabled {
+    cursor: wait;
+    opacity: .7;
+}
+
+@media (max-width: 760px) {
+    .contactgegevens-card {
+        padding: 20px;
+    }
+
+    .contactgegevens-header {
+        flex-direction: column;
+    }
+
+    .contactgegevens-form {
+        grid-template-columns: 1fr;
+    }
+
+    .contactgegevens-status,
+    .contactgegevens-save-button {
+        grid-column: auto;
+    }
+
+    .contactgegevens-save-button {
+        width: 100%;
+    }
+}

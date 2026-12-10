@@ -593,3 +593,58 @@ footer {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Footer-contactgegevens netjes per regel */
+.footer-contactgegevens {
+    min-width: 0;
+}
+
+.footer-contactgegevens > strong {
+    margin-bottom: 16px;
+}
+
+.footer-contactgegevens .iconTitle {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 12px;
+    color: #c4d0be;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.footer-contactgegevens .iconTitle:last-child {
+    margin-bottom: 0;
+}
+
+.footer-contactgegevens .iconTitle > i {
+    width: 16px;
+    margin: 0;
+    color: #c4d0be;
+    text-align: center;
+}
+
+.footer-contactgegevens .iconTitle a {
+    display: inline;
+    margin: 0;
+    color: #c4d0be;
+    font-size: 9px;
+}
+
+.footer-contactgegevens .iconTitle a:hover {
+    color: var(--white);
+}
+
+@media (max-width: 680px) {
+    .footer-contactgegevens .iconTitle {
+        grid-template-columns: 18px minmax(0, 1fr);
+        margin-bottom: 14px;
+        font-size: 10px;
+    }
+
+    .footer-contactgegevens .iconTitle a {
+        font-size: 10px;
+    }
+}

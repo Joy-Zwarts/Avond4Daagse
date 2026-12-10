@@ -2,6 +2,7 @@ const POSTS_KEY = "avond4daagse-communicatieberichten";
 const POSTS_JSON_URL = "./communicatieberichten.json";
 const API_BASE_URL = "http://localhost:8080/api";
 const SPONSOREN_URL = `${API_BASE_URL}/Sponsoren`;
+const CONTACTGEGEVENS_URL = `${API_BASE_URL}/ContactgegevensOrganisatie`;
 
 const escapeHtml = (value = "") => String(value).replace(/[&<>'"]/g, character => ({
     "&": "&amp;",
@@ -444,7 +445,109 @@ async function initialiseerSponsorbeheer() {
     }
 }
 
+async function laadContactgegevens() {
+    const response = await fetch(CONTACTGEGEVENS_URL, {
+        headers: { Accept: "application/json" },
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+        throw new Error(`Contactgegevens konden niet worden geladen (${response.status}).`);
+    }
+
+    const data = await response.json();
+    return Array.isArray(data) ? data[0] ?? null : data;
+}
+
+async function slaContactgegevensOp(contactgegevens, contactgegevensId) {
+    const payload = {
+        emailadres: contactgegevens.emailadres.trim(),
+        telefoonnummer: contactgegevens.telefoonnummer.trim(),
+        beschikbaarheid: contactgegevens.beschikbaarheid.trim()
+    };
+
+    const isUpdate = Boolean(contactgegevensId);
+    const response = await fetch(
+        isUpdate
+            ? `${CONTACTGEGEVENS_URL}/${encodeURIComponent(contactgegevensId)}`
+            : CONTACTGEGEVENS_URL,
+        {
+            method: isUpdate ? "PUT" : "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        }
+    );
+
+    if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Contactgegevens konden niet worden opgeslagen.");
+    }
+
+    return response.status === 204 ? payload : response.json();
+}
+
+async function initialiseerContactgegevens() {
+    const formulier = document.querySelector("#contactgegevens-formulier");
+    if (!formulier) return;
+
+    const email = formulier.elements.emailadres;
+    const telefoon = formulier.elements.telefoonnummer;
+    const beschikbaarheid = formulier.elements.beschikbaarheid;
+    const status = document.querySelector("#contactgegevens-status");
+    const opslaan = formulier.querySelector('[type="submit"]');
+
+    let contactgegevensId = null;
+
+    try {
+        const contactgegevens = await laadContactgegevens();
+
+        if (contactgegevens) {
+            contactgegevensId = contactgegevens.contactgegevensId ?? contactgegevens.id ?? null;
+            email.value = contactgegevens.emailadres ?? "";
+            telefoon.value = contactgegevens.telefoonnummer ?? "";
+            beschikbaarheid.value = contactgegevens.beschikbaarheid ?? "";
+        }
+    } catch (error) {
+        console.error("Contactgegevens laden mislukt:", error);
+        status.textContent = error.message;
+        status.className = "contactgegevens-status error";
+    }
+
+    formulier.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!formulier.reportValidity()) return;
+
+        opslaan.disabled = true;
+        status.textContent = "Contactgegevens opslaan...";
+        status.className = "contactgegevens-status";
+
+        try {
+            const saved = await slaContactgegevensOp(
+                {
+                    emailadres: email.value,
+                    telefoonnummer: telefoon.value,
+                    beschikbaarheid: beschikbaarheid.value
+                },
+                contactgegevensId
+            );
+
+            contactgegevensId = saved?.contactgegevensId ?? saved?.id ?? contactgegevensId;
+            status.textContent = "Contactgegevens opgeslagen.";
+        } catch (error) {
+            console.error("Contactgegevens opslaan mislukt:", error);
+            status.textContent = error.message;
+            status.className = "contactgegevens-status error";
+        } finally {
+            opslaan.disabled = false;
+        }
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     loadPosts();
     initialiseerSponsorbeheer();
+    initialiseerContactgegevens();
 });
