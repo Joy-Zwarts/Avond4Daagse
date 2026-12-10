@@ -711,10 +711,170 @@ nav a.active {
         transition-duration: 0.01ms !important;
     }
 }
+:root {
+    --voorzieningen-card-background: #fbfcfd;
+}
 
-.route-pdf-section {
+/* Voorzieningenkaart per avond */
+.evening-voorzieningen-card {
+    margin-top: 20px;
+    padding: 20px;
+}
+
+.voorzieningen-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.voorzieningen-heading h2 {
+    margin: 0 0 5px;
+    color: var(--green);
+    font-size: 18px;
+}
+
+.voorzieningen-heading p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.voorzieningen-icon,
+.voorziening-item-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    color: var(--white);
+    background: var(--green);
+}
+
+.voorzieningen-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--voorzieningen-card-background);
+}
+
+.voorzieningen-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--dark);
+    font-weight: 700;
+}
+
+.voorzieningen-form select {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--white);
+}
+
+.add-voorziening-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 15px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--green);
+    box-shadow: var(--button-shadow);
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition), opacity var(--transition);
+}
+
+.add-voorziening-button:hover:not(:disabled) {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    box-shadow: var(--button-shadow-hover);
+    transform: translateY(-2px);
+}
+
+.add-voorziening-button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.voorzieningen-status {
+    min-height: 18px;
+    margin: 12px 0 0;
+    color: var(--green);
+}
+
+.voorzieningen-list {
     display: grid;
     gap: 8px;
+    margin-top: 12px;
+}
+
+.voorziening-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+}
+
+.voorziening-item-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+}
+
+.voorziening-item div {
+    display: grid;
+    gap: 2px;
+}
+
+.voorziening-item strong {
+    color: var(--ink);
+}
+
+.voorziening-item small,
+.voorzieningen-empty {
+    color: var(--muted);
+}
+
+.voorzieningen-empty {
+    margin: 0;
+    padding: 12px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    background: var(--white);
+}
+
+@media (max-width: 760px) {
+    .voorzieningen-form {
+        grid-template-columns: 1fr;
+    }
+
+    .add-voorziening-button {
+        width: 100%;
+    }
+}
+
+/* Voorzieningen per route */
+.route-voorzieningen-section {
+    display: grid;
+    gap: 12px;
     margin-top: 16px;
     padding: 14px;
     border: 1px solid var(--line);
@@ -722,10 +882,586 @@ nav a.active {
     background: var(--white);
 }
 
-.route-pdf-label {
+.route-voorzieningen-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.route-voorzieningen-heading strong {
+    display: block;
     color: var(--dark);
     font-size: 12px;
+}
+
+.route-voorzieningen-heading small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.route-voorzieningen-heading > i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--white);
+    background: var(--green);
+}
+
+.route-voorzieningen-form,
+.new-route-voorziening-form {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfd;
+}
+
+.route-voorzieningen-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+}
+
+.route-voorzieningen-form label,
+.new-route-voorziening-form label {
+    display: grid;
+    gap: 5px;
+    color: var(--dark);
     font-weight: 700;
+}
+
+.route-voorzieningen-form select,
+.new-route-voorziening-form input,
+.new-route-voorziening-form textarea {
+    width: 100%;
+    min-height: 38px;
+    margin: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--white);
+}
+
+.new-route-voorziening-form textarea {
+    min-height: 72px;
+    resize: vertical;
+}
+
+.new-route-voorziening-form > strong {
+    color: var(--green);
+}
+
+.add-route-voorziening-button,
+.create-route-voorziening-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 9px 12px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--green);
+    box-shadow: var(--button-shadow);
+    font-weight: 700;
+}
+
+.add-route-voorziening-button:hover:not(:disabled),
+.create-route-voorziening-button:hover:not(:disabled) {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    box-shadow: var(--button-shadow-hover);
+    transform: translateY(-1px);
+}
+
+.route-voorzieningen-status {
+    min-height: 18px;
+    margin: 0;
+    color: var(--green);
+}
+
+.route-voorzieningen-list {
+    display: grid;
+    gap: 8px;
+}
+
+.route-voorziening-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fbfcfd;
+}
+
+.route-voorziening-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+}
+
+.route-voorziening-item div {
+    display: grid;
+    gap: 2px;
+}
+
+.route-voorziening-item strong {
+    color: var(--ink);
+}
+
+.route-voorziening-item small,
+.route-voorzieningen-empty {
+    color: var(--muted);
+}
+
+.route-voorzieningen-empty {
+    margin: 0;
+    padding: 10px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+}
+
+@media (max-width: 560px) {
+    .route-voorzieningen-form {
+        grid-template-columns: 1fr;
+    }
+
+    .add-route-voorziening-button,
+    .create-route-voorziening-button {
+        width: 100%;
+    }
+}
+
+.route-voorziening-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.route-voorziening-content {
+    min-width: 0;
+}
+
+.route-voorziening-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.edit-route-voorziening-button,
+.delete-route-voorziening-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 6px 9px;
+    border: 1px solid var(--green);
+    border-radius: 7px;
+    color: var(--green);
+    background: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    transition: background-color var(--transition), color var(--transition), transform var(--transition);
+}
+
+.edit-route-voorziening-button:hover {
+    color: var(--white);
+    background: var(--green);
+    transform: translateY(-1px);
+}
+
+.delete-route-voorziening-button {
+    border-color: #d9b8b3;
+    color: #8b4b42;
+    background: #fff7f5;
+}
+
+.delete-route-voorziening-button:hover {
+    color: var(--white);
+    background: #8b4b42;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+    .route-voorziening-item {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .route-voorziening-actions {
+        grid-column: 1 / -1;
+        justify-content: stretch;
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .edit-route-voorziening-button,
+    .delete-route-voorziening-button {
+        flex: 1;
+    }
+}
+
+/* Overzichtelijke, inklapbare voorzieningen per route */
+.route-voorzieningen-section {
+    margin-top: 18px;
+    overflow: hidden;
+    border: 1px solid #dfe6d1;
+    border-radius: 12px;
+    background: #f9fbf6;
+}
+
+.route-voorzieningen-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 12px 14px;
+    color: var(--dark);
+    background: #eef3df;
+    cursor: pointer;
+    list-style: none;
+}
+
+.route-voorzieningen-heading::-webkit-details-marker,
+.new-route-voorziening-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.route-voorzieningen-heading-text {
+    display: grid;
+    gap: 3px;
+}
+
+.route-voorzieningen-heading strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--green);
+    font-size: 12px;
+}
+
+.route-voorzieningen-heading small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.route-section-chevron {
+    color: var(--green);
+    transition: transform var(--transition);
+}
+
+.route-voorzieningen-section[open] .route-section-chevron {
+    transform: rotate(180deg);
+}
+
+.route-voorzieningen-body {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    background: var(--white);
+}
+
+.route-voorzieningen-form,
+.new-route-voorziening-details {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfd;
+}
+
+.route-voorzieningen-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px auto;
+    align-items: end;
+    gap: 10px;
+    padding: 12px;
+}
+
+.section-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.section-label > span:last-child {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.section-label strong {
+    color: var(--dark);
+    font-size: 11px;
+}
+
+.section-label small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.section-label-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--green);
+    background: var(--green-light);
+}
+
+.route-voorzieningen-form label,
+.new-route-voorziening-form label {
+    display: grid;
+    gap: 5px;
+    color: var(--dark);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.route-voorzieningen-form select,
+.new-route-voorziening-form input,
+.new-route-voorziening-form textarea {
+    width: 100%;
+    min-height: 38px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--white);
+}
+
+.new-route-voorziening-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.new-route-voorziening-details > summary:hover {
+    background: #f1f5e9;
+}
+
+.new-route-voorziening-form {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr auto;
+    align-items: end;
+    gap: 10px;
+    padding: 12px;
+    border-top: 1px solid var(--line);
+}
+
+.new-route-voorziening-form textarea {
+    min-height: 38px;
+    resize: vertical;
+}
+
+.add-route-voorziening-button,
+.create-route-voorziening-button {
+    min-height: 38px;
+    padding: 9px 12px;
+    white-space: nowrap;
+}
+
+.route-voorzieningen-status {
+    min-height: 17px;
+    margin: 0;
+    color: var(--green);
+    font-size: 10px;
+}
+
+.route-voorzieningen-list {
+    display: grid;
+    gap: 8px;
+}
+
+.existing-label {
+    padding: 4px 0;
+}
+
+.route-voorziening-item {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--green-light);
+    border-radius: 9px;
+    background: var(--white);
+}
+
+.route-voorziening-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--green);
+    background: var(--green-light);
+}
+
+.route-voorziening-content {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.route-voorziening-content strong {
+    color: var(--ink);
+    font-size: 11px;
+}
+
+.route-voorziening-content small {
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.route-voorziening-content code {
+    width: fit-content;
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--green);
+    background: #f0f4e5;
+    font-family: Consolas, monospace;
+    font-size: 9px;
+}
+
+.route-voorziening-actions {
+    display: flex;
+    gap: 5px;
+}
+
+.edit-route-voorziening-button,
+.delete-route-voorziening-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #cbd8b3;
+    border-radius: 7px;
+    color: var(--green);
+    background: #f7faef;
+}
+
+.edit-route-voorziening-button:hover {
+    color: var(--white);
+    background: var(--green);
+}
+
+.delete-route-voorziening-button {
+    border-color: #e3c5c0;
+    color: #8b4b42;
+    background: #fff7f5;
+}
+
+.delete-route-voorziening-button:hover {
+    color: var(--white);
+    background: #8b4b42;
+}
+
+.route-voorzieningen-empty {
+    margin: 0;
+    padding: 12px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    background: #fbfcfd;
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .route-voorzieningen-form,
+    .new-route-voorziening-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .route-voorzieningen-form .section-label,
+    .new-route-voorziening-form > strong {
+        grid-column: 1 / -1;
+    }
+
+    .route-voorzieningen-form button,
+    .new-route-voorziening-form button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    .route-voorzieningen-form,
+    .new-route-voorziening-form {
+        grid-template-columns: 1fr;
+    }
+
+    .route-voorzieningen-form .section-label,
+    .new-route-voorziening-form > strong {
+        grid-column: auto;
+    }
+
+    .route-voorziening-item {
+        grid-template-columns: 30px minmax(0, 1fr);
+    }
+
+    .route-voorziening-actions {
+        grid-column: 1 / -1;
+        justify-content: stretch;
+    }
+
+    .edit-route-voorziening-button,
+    .delete-route-voorziening-button {
+        flex: 1;
+        width: auto;
+    }
+}
+
+
+/* Verbeterde PDF-upload */
+.route-pdf-section {
+    display: grid;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #f8fafb;
+}
+
+.route-pdf-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.route-pdf-label i {
+    color: #b42318;
+    font-size: 14px;
 }
 
 .route-pdf-controls {
@@ -738,12 +1474,33 @@ nav a.active {
 .route-pdf-input {
     width: 100%;
     min-width: 0;
+    height: 40px;
     margin: 0 !important;
-    padding: 8px !important;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    color: var(--ink);
-    background: var(--white);
+    padding: 0 8px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    color: var(--muted) !important;
+    background: var(--white) !important;
+    font-size: 11px;
+}
+
+.route-pdf-input::file-selector-button {
+    height: 30px;
+    margin-right: 10px;
+    padding: 0 11px;
+    border: 1px solid var(--green);
+    border-radius: 6px;
+    color: var(--white);
+    background: var(--green);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--transition), border-color var(--transition);
+}
+
+.route-pdf-input::file-selector-button:hover {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
 }
 
 .upload-pdf-button {
@@ -751,13 +1508,14 @@ nav a.active {
     align-items: center;
     justify-content: center;
     gap: 8px;
+    min-width: 145px;
     min-height: 40px;
-    padding: 10px 16px;
+    padding: 10px 14px;
     border: 1px solid var(--green);
     border-radius: 8px;
     color: var(--white);
     background: var(--green);
-    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+    box-shadow: var(--button-shadow);
     font-weight: 700;
     transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition), opacity var(--transition);
 }
@@ -765,20 +1523,33 @@ nav a.active {
 .upload-pdf-button:hover:not(:disabled) {
     border-color: var(--green-dark);
     background: var(--green-dark);
-    box-shadow: 0 6px 14px rgba(64, 86, 36, 0.35);
+    box-shadow: var(--button-shadow-hover);
     transform: translateY(-2px);
 }
 
 .upload-pdf-button:disabled {
     cursor: wait;
-    opacity: 0.7;
+    opacity: .7;
     transform: none;
     box-shadow: none;
 }
 
 .route-pdf-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 16px;
     color: var(--muted);
     font-size: 10px;
+}
+
+.route-pdf-status i {
+    color: var(--green);
+    font-size: 11px;
+}
+
+.route-pdf-status i.fa-circle-info {
+    color: var(--muted);
 }
 
 @media (max-width: 560px) {
