@@ -1,173 +1,129 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const volunteer = { id: "jan", name: "Jan de Vries" };
-  const storageKey = "avond4daagseShifts";
-  const todoStorageKey = "mijnSchemaTodos";
-  const defaultShifts = [
-    { id: "shift-1", type: "Opbouw", date: "2027-05-17", startTime: "14:00", endTime: "17:00", location: "Malieveld, Koningskade 64, 2596 AA Den Haag", required: 6, registrations: [] },
-    { id: "shift-2", type: "Tijdens Avond4daagse", date: "2027-05-17", startTime: "17:00", endTime: "21:30", location: "Malieveld, Koningskade 64, 2596 AA Den Haag", required: 12, registrations: [] },
-    { id: "shift-3", type: "Afbouw", date: "2027-05-17", startTime: "21:00", endTime: "22:30", location: "Malieveld, Koningskade 64, 2596 AA Den Haag", required: 5, registrations: [] }
-  ];
-  const scheduleData = {
-    "2027-04-26": [null, null, null, { title: "Verken regelaar Avond4daagse", detail: "Tesselsestraat 84 kruispunt · 18:30 - 18:45" }, null, null, null],
-    "2027-05-03": [{ title: "Materiaal ophalen", detail: "Opslag AVD · 09:00 - 10:00" }, null, { title: "Routecontrole 5 km", detail: "Startlocatie · 18:30 - 19:30" }, null, null, null, null],
-    "2027-05-10": [null, { title: "Instructie vrijwilligers", detail: "Wijkcentrum · 19:00 - 20:30" }, null, null, { title: "Avond4daagse – dag 1", detail: "Malieveld · 17:00 - 21:00" }, { title: "Avond4daagse – dag 2", detail: "Malieveld · 17:00 - 21:00" }, null]
-  };
-  const defaultTodos = [
-    { id: "certificate", title: "Certificaat", detail: "Voeg je certificaat toe op de Mijn Account-pagina.", done: true },
-    { id: "photo", title: "Profielfoto", detail: "Voeg een profielfoto toe op de Mijn Account-pagina.", done: false },
-    { id: "password", title: "Wachtwoord", detail: "Verander je OTP met je eigen wachtwoord.", done: true }
-  ];
-  const agenda = document.querySelector(".agenda");
-  const todo = document.querySelector(".todo");
-  const names = ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"];
-  let weekStart = monday(new Date(2027, 3, 26));
+document.addEventListener('DOMContentLoaded', () => {
+  const apiBase = String(window.AVOND4DAAGSE_API_BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
+  const endpoint = `${apiBase}/api/shifts`;
+  const accountId = 3;
+  const hasAccount = Number.isInteger(accountId) && accountId > 0;
+  const agenda = document.querySelector('.agenda');
+  const todo = document.querySelector('.todo');
+  const openList = document.querySelector('#open-shifts');
+  const notice = document.querySelector('.notice');
+  const names = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
+  let shifts = [];
+  let weekStart = monday(new Date());
 
-  function readJson(key, fallback) {
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      return Array.isArray(value) ? value : structuredClone(fallback);
-    } catch {
-      return structuredClone(fallback);
-    }
-  }
+  const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  const localDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const labelDate = date => new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`));
+  const time = value => String(value).slice(0, 5);
+  const isMine = shift => hasAccount && shift.aanmeldingen.some(signup => Number(signup.medewerkersaccountId) === accountId);
 
   function monday(date) {
-    const value = new Date(date);
-    const day = value.getDay() || 7;
-    value.setDate(value.getDate() - day + 1);
-    value.setHours(0, 0, 0, 0);
-    return value;
+    const result = new Date(date);
+    result.setHours(0, 0, 0, 0);
+    result.setDate(result.getDate() - (result.getDay() || 7) + 1);
+    return result;
   }
 
-  const keyFor = date => date.toISOString().slice(0, 10);
-  const registrations = shift => Array.isArray(shift.registrations) ? shift.registrations : [];
-  const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-  const labelDate = date => new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00`));
-
-  function formatRange(start) {
-    const end = new Date(start);
-    end.setDate(end.getDate() + 6);
-    const formatter = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long" });
-    return `${formatter.format(start)} - ${formatter.format(end)} ${end.getFullYear()}`;
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      const body = await response.text();
+      let reason = body;
+      try {
+        const parsed = JSON.parse(body);
+        reason = typeof parsed === 'string' ? parsed : parsed.detail || parsed.title || body;
+      } catch {  }
+      throw new Error(reason || `Verzoek mislukt (${response.status}).`);
+    }
+    return response.status === 204 ? null : response.json();
   }
 
   function renderAgenda() {
-    const shifts = readJson(storageKey, defaultShifts);
-    const eventsByDay = (scheduleData[keyFor(weekStart)] || []).map(event => event ? [event] : []);
-
-    shifts
-      .filter(shift => registrations(shift).includes(volunteer.id))
-      .forEach(shift => {
-        const shiftDate = new Date(`${shift.date}T12:00:00`);
-        const dayIndex = Math.round((shiftDate - weekStart) / 86400000);
-
-        if (dayIndex >= 0 && dayIndex < 7) {
-          eventsByDay[dayIndex] ??= [];
-          eventsByDay[dayIndex].push({
-            title: `Shift: ${shift.type}`,
-            detail: `${shift.startTime} - ${shift.endTime} · ${shift.location || "Locatie volgt"}`,
-            shiftId: shift.id
-          });
-        }
-      });
-
-    agenda.innerHTML = `
-      <div class="schedule-navigation">
-        <button class="week-button" type="button" data-week="-1"><span aria-hidden="true">‹</span> Vorige week</button>
-        <h2 id="agenda-title">Agenda ${formatRange(weekStart)}</h2>
-        <button class="week-button" type="button" data-week="1">Volgende week <span aria-hidden="true">›</span></button>
-      </div>`;
-
+    const end = new Date(weekStart);
+    end.setDate(end.getDate() + 6);
+    const formatter = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long' });
+    agenda.innerHTML = `<div class="schedule-navigation">
+      <button class="week-button" type="button" data-week="-1"><span aria-hidden="true">‹</span> Vorige week</button>
+      <h2 id="agenda-title">Agenda ${formatter.format(weekStart)} - ${formatter.format(end)} ${end.getFullYear()}</h2>
+      <button class="week-button" type="button" data-week="1">Volgende week <span aria-hidden="true">›</span></button>
+    </div>`;
     names.forEach((name, index) => {
       const date = new Date(weekStart);
       date.setDate(date.getDate() + index);
-      const events = eventsByDay[index] || [];
-      const day = document.createElement("div");
-      const eventMarkup = events.length
-        ? events.map(event => `
-            <span>${escapeHtml(event.title)}</span>
-            <span class="muted">${escapeHtml(event.detail)}</span>
-            ${event.shiftId ? `<button class="agenda-unregister" type="button" data-unregister="${escapeHtml(event.shiftId)}">Uitschrijven</button>` : ""}
-          `).join("")
-        : `<span class="muted">Geen activiteiten</span>`;
-
-      day.innerHTML = `
-        <div class="daybar">${name}</div>
-        <div class="agenda-day">
-          <b>${date.getDate()}</b>
-          ${eventMarkup}
-        </div>`;
+      const events = shifts.filter(shift => shift.datum === localDate(date) && isMine(shift));
+      const day = document.createElement('div');
+      day.innerHTML = `<div class="daybar">${name}</div><div class="agenda-day">
+        <b>${date.getDate()}</b>
+        ${events.length ? events.map(shift => `
+          <span>Shift: ${escapeHtml(shift.typeShift)}</span>
+          <span class="muted">${escapeHtml(time(shift.begintijd))} - ${escapeHtml(time(shift.eindtijd))}</span>
+          <button class="agenda-unregister" type="button" data-unregister="${shift.shiftId}">Uitschrijven</button>
+        `).join('') : '<span class="muted">Geen ingeschreven shifts</span>'}
+      </div>`;
       agenda.append(day);
     });
-
-    agenda.querySelectorAll("[data-week]").forEach(button => button.addEventListener("click", () => {
-      weekStart.setDate(weekStart.getDate() + Number(button.dataset.week) * 7);
-      renderAgenda();
-    }));
-  }
-
-  function renderTodos() {
-    const todos = readJson(todoStorageKey, defaultTodos);
-    todo.innerHTML = '<h2 id="todo-title">To-do list</h2>';
-    todos.forEach(item => {
-      const row = document.createElement("label");
-      row.className = "todo-item";
-      row.innerHTML = `
-        <input type="checkbox" data-id="${escapeHtml(item.id)}" ${item.done ? "checked" : ""} aria-label="${escapeHtml(item.title)}">
-        <div><b>${escapeHtml(item.title)}</b><span class="muted">${escapeHtml(item.detail)}</span></div>`;
-      todo.append(row);
-    });
-    todo.querySelectorAll("input[type=checkbox]").forEach(checkbox => checkbox.addEventListener("change", () => {
-      const updated = readJson(todoStorageKey, defaultTodos).map(item => item.id === checkbox.dataset.id ? { ...item, done: checkbox.checked } : item);
-      localStorage.setItem(todoStorageKey, JSON.stringify(updated));
-    }));
   }
 
   function renderShifts() {
-    const shifts = readJson(storageKey, defaultShifts).sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`));
-    const open = shifts.filter(shift => !registrations(shift).includes(volunteer.id) && registrations(shift).length < Number(shift.required));
-    const mine = shifts.filter(shift => registrations(shift).includes(volunteer.id));
-
-    const card = (shift, enrolled) => `<article class="shift-card">
-      <div class="shift-type">${escapeHtml(shift.type)}</div>
-      <div class="shift-meta"><strong>${labelDate(shift.date)}</strong><br>${escapeHtml(shift.startTime)} – ${escapeHtml(shift.endTime)}<br><span class="shift-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escapeHtml(shift.location || "Locatie volgt")}</span><br><span class="capacity">${registrations(shift).length} van ${Number(shift.required)} medewerkers ingeschreven</span></div>
-      <button class="${enrolled ? "danger" : "primary"}" data-${enrolled ? "unregister" : "register"}="${escapeHtml(shift.id)}" type="button">${enrolled ? "Uitschrijven" : "Inschrijven"}</button>
-    </article>`;
-
-    document.querySelector("#open-shifts").innerHTML = open.length ? open.map(shift => card(shift, false)).join("") : '<p class="empty">Er zijn momenteel geen open shifts.</p>';
-    // Ingeschreven shifts worden in de agenda per betreffende dag weergegeven.
-    // De aparte lijst met mijn shifts staat daarom niet meer op deze pagina.
+    const open = shifts.filter(shift => !isMine(shift) && shift.aanmeldingen.length < Number(shift.benodigdeMedewerkers));
+    openList.innerHTML = open.length ? open.map(shift => `<article class="shift-card">
+      <div class="shift-type">${escapeHtml(shift.typeShift)}</div>
+      <div class="shift-meta"><strong>${labelDate(shift.datum)}</strong><br>
+        ${escapeHtml(time(shift.begintijd))} – ${escapeHtml(time(shift.eindtijd))}<br>
+        <span class="capacity">${shift.aanmeldingen.length} van ${shift.benodigdeMedewerkers} medewerkers ingeschreven</span>
+      </div>
+      <button class="primary" data-register="${shift.shiftId}" type="button" ${hasAccount ? '' : 'disabled title="Log in om je in te schrijven"'}>Inschrijven</button>
+    </article>`).join('') : '<p class="empty">Er zijn momenteel geen open shifts.</p>';
   }
 
-  document.querySelector("main").addEventListener("click", event => {
-    const register = event.target.closest("[data-register]");
-    const unregister = event.target.closest("[data-unregister]");
-    if (!register && !unregister) return;
-    const shifts = readJson(storageKey, defaultShifts);
-    const id = register?.dataset.register || unregister?.dataset.unregister;
-    const shift = shifts.find(item => String(item.id) === id);
-    if (!shift) return;
-    shift.registrations = registrations(shift);
-    if (register) {
-      if (shift.registrations.includes(volunteer.id) || shift.registrations.length >= Number(shift.required)) return renderShifts();
-      shift.registrations.push(volunteer.id);
-    } else {
-      shift.registrations = shift.registrations.filter(id => id !== volunteer.id);
+  async function loadShifts() {
+    openList.innerHTML = '<p class="empty">Shifts laden…</p>';
+    try {
+      const result = await request(endpoint);
+      if (!Array.isArray(result)) throw new Error('De API gaf geen lijst met shifts terug.');
+      // Shift.Aanmeldingen heeft [JsonIgnore]; haal inschrijvingen apart op.
+      shifts = await Promise.all(result.map(async shift => ({
+        ...shift,
+        aanmeldingen: await request(`${endpoint}/${shift.shiftId}/aanmeldingen`)
+      })));
+      shifts.sort((a, b) => `${a.datum}${a.begintijd}`.localeCompare(`${b.datum}${b.begintijd}`));
+      renderShifts();
+      renderAgenda();
+    } catch (error) {
+      openList.innerHTML = `<p class="empty">Shifts konden niet worden geladen: ${escapeHtml(error.message)}</p>`;
+      agenda.innerHTML = '<h2 id="agenda-title">Agenda niet beschikbaar</h2>';
     }
-    localStorage.setItem(storageKey, JSON.stringify(shifts));
-    renderShifts();
+  }
+
+
+  todo.innerHTML = '<h2 id="todo-title">To-do list</h2><p class="muted">Er zijn geen taken beschikbaar.</p>';
+  notice.querySelector('strong').textContent = hasAccount ? 'Mijn schema' : 'Niet ingelogd';
+  notice.querySelector('span').textContent = hasAccount
+    ? 'Kies een shift om je in te schrijven. Je kunt je later weer uitschrijven.'
+    : 'Log in om je voor shifts in te schrijven en je eigen agenda te bekijken.';
+
+  agenda.addEventListener('click', event => {
+    const button = event.target.closest('[data-week]');
+    if (!button) return;
+    weekStart.setDate(weekStart.getDate() + Number(button.dataset.week) * 7);
     renderAgenda();
   });
 
-  window.addEventListener("storage", event => {
-    if (event.key === storageKey) {
-      renderShifts();
-      renderAgenda();
+  document.querySelector('main').addEventListener('click', async event => {
+    const button = event.target.closest('[data-register], [data-unregister]');
+    if (!button || !hasAccount) return;
+    const id = button.dataset.register || button.dataset.unregister;
+    const isRegister = button.hasAttribute('data-register');
+    button.disabled = true;
+    try {
+      await request(`${endpoint}/${id}/aanmelden/${accountId}`, { method: isRegister ? 'POST' : 'DELETE' });
+      await loadShifts();
+    } catch (error) {
+      notice.querySelector('span').textContent = `${isRegister ? 'Inschrijven' : 'Uitschrijven'} mislukt: ${error.message}`;
+      button.disabled = false;
     }
-    if (event.key === todoStorageKey) renderTodos();
   });
 
-  renderAgenda();
-  renderTodos();
-  renderShifts();
+  window.addEventListener('focus', loadShifts);
+  loadShifts();
 });
