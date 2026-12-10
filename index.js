@@ -1,7 +1,7 @@
 const locaties = [
     {
-        naam: "Avond4Daagse Den Haag",
-        zoektermen: "den haag zuid-holland",
+        naam: "Avond4Daagse Berkel en Rodenrijs en Bergschenhoek",
+        zoektermen: "berkel en rodenrijs en bergschenhoek zuid-holland",
         pagina: {
             deelnemer: "frontend/HTML Pagina's/Deelnemers pagina's/homeDeelnemers.html",
             school: "frontend/HTML Pagina's/Pagina's voor scholen/inlogpaginaScholen.html",

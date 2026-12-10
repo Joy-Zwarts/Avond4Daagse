@@ -93,12 +93,19 @@ public class NieuwsberichtenController : ControllerBase
 
         nieuwsbericht.MedewerkersaccountId =
             updatedNieuwsbericht.MedewerkersaccountId;
+
         nieuwsbericht.NieuwsTitel =
             updatedNieuwsbericht.NieuwsTitel;
+
+        nieuwsbericht.Beschrijving =
+            updatedNieuwsbericht.Beschrijving;
+
         nieuwsbericht.ThumbnailImage =
             updatedNieuwsbericht.ThumbnailImage;
+
         nieuwsbericht.Inhoud =
             updatedNieuwsbericht.Inhoud;
+
         nieuwsbericht.NieuwsbriefUpdate =
             updatedNieuwsbericht.NieuwsbriefUpdate;
 

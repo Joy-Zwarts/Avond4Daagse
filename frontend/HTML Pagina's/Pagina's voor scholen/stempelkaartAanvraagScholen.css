@@ -566,7 +566,6 @@ footer {
         animation-iteration-count: 1 !important;
     }
 }
-
 .footer-contactgegevens {
     min-width: 0;
 }
@@ -576,34 +575,59 @@ footer {
     margin-bottom: 16px;
 }
 
-.footer-contactgegevens > span {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    align-items: start;
-    gap: 8px;
+.footer-contactgegevens .iconTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    margin: 0 0 12px;
+    min-width: 0;
+    margin: 0 0 13px;
     color: #c4d0be;
     font-size: 9px;
     line-height: 1.5;
 }
 
-.footer-contactgegevens > span:last-child {
+.footer-contactgegevens .iconTitle:last-child {
     margin-bottom: 0;
 }
 
-.footer-contactgegevens > span > i {
+.footer-contactgegevens .iconTitle > i,
+.footer-contactgegevens .iconTitle > svg {
+    flex: 0 0 18px;
     width: 16px;
+    height: 16px;
+    margin: 0;
     color: #c4d0be;
     text-align: center;
 }
 
-.footer-contactgegevens a {
+.footer-contactgegevens .contact-value {
+    display: inline;
+    min-width: 0;
+    margin: 0;
+    color: #c4d0be;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.footer-contactgegevens .contact-value a {
     display: inline;
     margin: 0;
     color: #c4d0be;
 }
 
-.footer-contactgegevens a:hover {
+.footer-contactgegevens .contact-value a:hover {
     color: var(--white);
+    transform: none;
+}
+
+@media (max-width: 700px) {
+    .footer-contactgegevens .iconTitle {
+        font-size: 10px;
+    }
+
+    .footer-contactgegevens .contact-value,
+    .footer-contactgegevens .contact-value a {
+        font-size: 10px;
+    }
 }

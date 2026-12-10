@@ -457,9 +457,9 @@ main {
     line-height: 1.4;
 }
 
-/* Footer */
-
 footer {
+    width: 100%;
+    margin: 0;
     padding: 45px 64px 25px;
     color: #eef3e7;
     background-color: var(--dark-green);
@@ -471,30 +471,41 @@ footer {
 
 .footer {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr;
-    gap: 90px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(280px, 1fr);
+    gap: 70px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.footer > div {
+    min-width: 0;
 }
 
 .footer strong {
     display: block;
     margin-bottom: 12px;
+    color: #eef3e7;
     font-size: 11px;
 }
 
 .footer p,
-.footer a,
-.footer span {
-    display: block;
-    margin: 7px 0;
+.footer a {
     color: #c4d0be;
     font-size: 9px;
-    line-height: 1.4;
+    line-height: 1.5;
+}
+
+.footer p {
+    margin: 7px 0;
+}
+
+.footer > div:not(.footer-contactgegevens) a {
+    display: block;
+    margin: 7px 0;
 }
 
 .footer a {
-    transition:
-        color 0.2s ease,
-        transform 0.2s ease;
+    transition: color var(--transition), transform var(--transition);
 }
 
 .footer a:hover {
@@ -502,13 +513,123 @@ footer {
     transform: translateX(3px);
 }
 
+/* Contactgegevens in de footer */
+.footer-contactgegevens {
+    min-width: 0;
+}
+
+.footer-contactgegevens > strong {
+    margin-bottom: 16px;
+}
+
+.footer-contactgegevens .iconTitle {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 13px;
+    color: #c4d0be;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.footer-contactgegevens .iconTitle:last-child {
+    margin-bottom: 0;
+}
+
+.footer-contactgegevens .iconTitle > i {
+    width: 18px;
+    margin: 0;
+    color: #c4d0be;
+    text-align: center;
+}
+
+.footer-contactgegevens .iconTitle > a,
+.footer-contactgegevens .iconTitle > :not(i) {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #c4d0be;
+    font-size: 9px;
+    line-height: 1.5;
+}
+
+.footer-contactgegevens .iconTitle > a {
+    display: inline;
+}
+
+.footer-contactgegevens .iconTitle > a:hover {
+    color: var(--white);
+    transform: none;
+}
+
+/* Onderste regel */
 .footerBottom {
     display: flex;
     justify-content: space-between;
     gap: 20px;
-    margin-top: 55px;
+    max-width: 1400px;
+    margin: 45px auto 0;
+    padding-top: 16px;
+    border-top: 1px solid rgba(196, 208, 190, 0.25);
     color: #839282;
     font-size: 8px;
+}
+
+.footerBottom span {
+    margin: 0;
+    color: #839282;
+    font-size: 8px;
+}
+
+@media (max-width: 900px) {
+    footer {
+        padding-right: 28px;
+        padding-left: 28px;
+    }
+
+    .footer {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 40px;
+    }
+
+    .footer-contactgegevens {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 680px) {
+    footer {
+        padding: 35px 16px 22px;
+    }
+
+    .footer {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .footer-contactgegevens {
+        width: 100%;
+    }
+
+    .footer-contactgegevens .iconTitle {
+        grid-template-columns: 18px minmax(0, 1fr);
+        font-size: 10px;
+    }
+
+    .footer-contactgegevens .iconTitle > a,
+    .footer-contactgegevens .iconTitle > :not(i) {
+        font-size: 10px;
+    }
+
+    .footerBottom {
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 35px;
+    }
 }
 
 /* Avonden groeperen per twee */
@@ -1224,57 +1345,44 @@ footer {
     }
 }
 
-/* Footer-contactgegevens netjes per regel */
-.footer-contactgegevens {
-    min-width: 0;
-}
-
-.footer-contactgegevens > strong {
-    margin-bottom: 16px;
-}
 
 .footer-contactgegevens .iconTitle {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
+    grid-template-columns: 18px minmax(0, 1fr);
     align-items: start;
     gap: 8px;
     width: 100%;
-    margin: 0 0 12px;
+    margin: 0 0 13px;
     color: #c4d0be;
     font-size: 9px;
     line-height: 1.5;
 }
 
-.footer-contactgegevens .iconTitle:last-child {
-    margin-bottom: 0;
-}
-
-.footer-contactgegevens .iconTitle > i {
-    width: 16px;
-    margin: 0;
+.footer-contactgegevens .iconTitle > i,
+.footer-contactgegevens .iconTitle > svg {
+    grid-column: 1;
+    width: 14px;
+    height: 14px;
     color: #c4d0be;
-    text-align: center;
 }
 
-.footer-contactgegevens .iconTitle a {
-    display: inline;
-    margin: 0;
+.footer-contactgegevens .contact-value {
+    grid-column: 2;
+    min-width: 0;
     color: #c4d0be;
-    font-size: 9px;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
-.footer-contactgegevens .iconTitle a:hover {
+.footer-contactgegevens .contact-value a {
+    color: #c4d0be;
+}
+
+.footer-contactgegevens .contact-value a:hover {
     color: var(--white);
 }
 
-@media (max-width: 680px) {
-    .footer-contactgegevens .iconTitle {
-        grid-template-columns: 18px minmax(0, 1fr);
-        margin-bottom: 14px;
-        font-size: 10px;
-    }
-
-    .footer-contactgegevens .iconTitle a {
-        font-size: 10px;
-    }
+.paginas a:hover,
+.paginas a.active:not(.inschrijfButton) {
+    color: var(--highlighted-page-green);
 }

@@ -1,514 +1,396 @@
-const POSTS_KEY = "avond4daagse-communicatieberichten";
-const POSTS_JSON_URL = "./communicatieberichten.json";
 const API_BASE_URL = "http://localhost:8080/api";
+const NIEUWSBERICHTEN_URL = `${API_BASE_URL}/Nieuwsberichten`;
 const SPONSOREN_URL = `${API_BASE_URL}/Sponsoren`;
 const CONTACTGEGEVENS_URL = `${API_BASE_URL}/ContactgegevensOrganisatie`;
 
-const escapeHtml = (value = "") => String(value).replace(/[&<>'"]/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "'": "&#39;",
-    '"': "&quot;"
-}[character]));
+function escapeHtml(value = "") {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
 
-function getSavedPosts() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(POSTS_KEY) || "[]");
-        return Array.isArray(saved) ? saved : [];
-    } catch {
-        return [];
+function nieuwsId(item) {
+    return item.nieuwsberichtId ?? item.id ?? "";
+}
+
+function nieuwsTitel(item) {
+    return item.nieuwsTitel ?? item.titel ?? "Zonder titel";
+}
+
+function nieuwsBeschrijving(item) {
+    return String(
+        item.beschrijving ??
+        item.Beschrijving ??
+        "Lees meer over dit nieuwsbericht."
+    ).trim();
+}
+
+function nieuwsAfbeelding(item) {
+    const value = item.thumbnailImage ?? item.afbeelding ?? "";
+    if (!value) return "../../Images/schoolkids.png";
+    if (/^(https?:|data:image\/)/i.test(value)) return value;
+
+    const marker = "Images/";
+    const markerIndex = value.indexOf(marker);
+    if (markerIndex >= 0) {
+        const file = value.slice(markerIndex + marker.length);
+        return `../../Images/${file.split("/").map(encodeURIComponent).join("/")}`;
     }
+
+    return value.startsWith("/")
+        ? value
+        : `../../${value.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-function mergePosts(jsonPosts) {
-    const savedPosts = getSavedPosts();
-    const savedById = new Map(savedPosts.map(post => [String(post.id), post]));
+function formatNieuwsDatum(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
 
-    return jsonPosts
-        .map(post => savedById.get(String(post.id)) || post)
-        .concat(savedPosts.filter(saved =>
-            !jsonPosts.some(post => String(post.id) === String(saved.id))
-        ));
+    return date.toLocaleDateString("nl-NL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+    });
 }
 
-function postTemplate(post) {
-    const id = encodeURIComponent(post.id || crypto.randomUUID());
-    const image = escapeHtml(post.afbeelding || "../../Images/schoolkids.png");
-    const alt = escapeHtml(post.alt || post.titel || "Nieuwsbericht");
+function postTemplate(item) {
+    const id = encodeURIComponent(nieuwsId(item));
+    const title = nieuwsTitel(item);
+    const date = formatNieuwsDatum(item.publicatieDatum);
 
     return `
         <article class="card post">
             <div class="post-image">
-                <img class="newsCover" src="${image}" alt="${alt}">
+                <img class="newsCover"
+                     src="${escapeHtml(nieuwsAfbeelding(item))}"
+                     alt="${escapeHtml(title)}"
+                     loading="lazy">
             </div>
-            <h2>${escapeHtml(post.titel || "Zonder titel")}</h2>
-            <p>${escapeHtml(post.beschrijving || "")}</p>
-            <a class="read-more" href="communicatieBeheerEditPost.html?artikel=${id}">
+            ${date ? `<span class="tag">${escapeHtml(date)}</span>` : ""}
+            <h2>${escapeHtml(title)}</h2>
+            <p>${escapeHtml(nieuwsBeschrijving(item))}</p>
+            <a class="read-more"
+               href="communicatieBeheerEditPost.html?artikel=${id}">
                 Lees meer <span aria-hidden="true">→</span>
             </a>
         </article>`;
+}
+
+async function getJson(url) {
+    const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+        throw new Error(`${url} gaf status ${response.status}.`);
+    }
+
+    return response.status === 204 ? null : response.json();
 }
 
 async function loadPosts() {
     const list = document.querySelector(".post-list");
     if (!list) return;
 
+    list.innerHTML = "<p>Nieuwsberichten laden…</p>";
+
     try {
-        const response = await fetch(POSTS_JSON_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const jsonPosts = await response.json();
-        const posts = mergePosts(Array.isArray(jsonPosts) ? jsonPosts : []);
-
+        const data = await getJson(NIEUWSBERICHTEN_URL);
+        const posts = Array.isArray(data) ? data : [];
+        posts.sort((a, b) => new Date(b.publicatieDatum ?? 0) - new Date(a.publicatieDatum ?? 0));
         list.innerHTML = posts.length
             ? posts.map(postTemplate).join("")
             : "<p>Er zijn nog geen nieuwsberichten.</p>";
     } catch (error) {
-        const posts = getSavedPosts();
-
-        list.innerHTML = posts.length
-            ? posts.map(postTemplate).join("")
-            : `<p class="load-error">
-                De nieuwsberichten konden niet worden geladen. Open deze pagina via een lokale webserver.
-               </p>`;
-
-        console.error("Fout bij laden van communicatieberichten.json:", error);
+        console.error("Nieuwsberichten laden mislukt:", error);
+        list.innerHTML = `<p class="load-error">Nieuwsberichten konden niet worden geladen.</p>`;
     }
 }
 
-function websiteAdres(website) {
-    if (!website) return "";
-
+function websiteAdres(value) {
+    if (!value) return "";
     try {
-        const url = new URL(website);
-        return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
     } catch {
-        return null;
+        return "";
     }
 }
 
-function logoAdres(logo) {
-    return logo || "";
+function sponsorId(sponsor) {
+    return sponsor.sponsorId ?? sponsor.id ?? null;
 }
 
 function sponsorNaam(sponsor) {
-    return sponsor.sponsorNaam || sponsor.naam || "Naamloze sponsor";
+    return sponsor.sponsorNaam ?? sponsor.naam ?? "Naamloze sponsor";
 }
 
 function sponsorLogo(sponsor) {
-    return sponsor.logoUrl || sponsor.logo || "";
+    return sponsor.logoUrl ?? sponsor.logo ?? "";
 }
 
 function sponsorWebsite(sponsor) {
-    return sponsor.websiteUrl || sponsor.website || "";
+    return sponsor.websiteUrl ?? sponsor.website ?? "";
 }
 
-function toonSponsor(element, sponsor) {
+function logoPreviewUrl(value) {
+    if (!value) return "";
+    if (/^(data:image\/|https?:\/\/)/i.test(value)) return value;
+    return value;
+}
+
+function renderSponsor(element, sponsor) {
     element.replaceChildren();
 
     const logo = document.createElement("img");
     logo.alt = `${sponsorNaam(sponsor)} logo`;
-    logo.src = sponsorLogo(sponsor);
+    logo.src = logoPreviewUrl(sponsorLogo(sponsor));
     logo.hidden = !logo.src;
 
-    const informatie = document.createElement("div");
-    informatie.className = "sponsor-info";
+    const info = document.createElement("div");
+    info.className = "sponsor-info";
 
-    const titel = document.createElement("h3");
-    titel.textContent = sponsorNaam(sponsor);
+    const title = document.createElement("h3");
+    title.textContent = sponsorNaam(sponsor);
 
-    const beschrijving = document.createElement("p");
-    beschrijving.textContent = sponsor.beschrijving || "Sponsor";
+    const description = document.createElement("p");
+    description.textContent = sponsor.beschrijving || "Sponsor";
 
-    informatie.append(titel, beschrijving);
-
-    const website = sponsorWebsite(sponsor);
-    if (website) {
-        const link = document.createElement("a");
-        link.href = website;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Website bekijken";
-        informatie.appendChild(link);
-    }
-
-    element.append(logo, informatie);
+    info.append(title, description);
+    element.append(logo, info);
 }
 
 async function laadSponsoren() {
-    const response = await fetch(SPONSOREN_URL, {
-        headers: { Accept: "application/json" },
-        cache: "no-store"
+    const data = await getJson(SPONSOREN_URL);
+    return Array.isArray(data) ? data : [];
+}
+
+async function saveSponsor(existing, values) {
+    const id = sponsorId(existing);
+    const payload = {
+        sponsorNaam: values.naam,
+        beschrijving: values.beschrijving,
+        logoUrl: values.logo,
+        websiteUrl: values.website
+    };
+
+    const response = await fetch(id ? `${SPONSOREN_URL}/${id}` : SPONSOREN_URL, {
+        method: id ? "PUT" : "POST",
+        headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
-        throw new Error(`Sponsoren konden niet worden geladen (${response.status}).`);
+        throw new Error(await response.text() || "Sponsor kon niet worden opgeslagen.");
     }
-
-    return response.json();
 }
 
-async function wijzigSponsor(bestaandeSponsor, nieuweSponsor) {
-    if (nieuweSponsor === null) {
-        const sponsorId = bestaandeSponsor?.sponsorId ?? bestaandeSponsor?.id;
+async function deleteSponsor(sponsor) {
+    const id = sponsorId(sponsor);
+    if (!id) throw new Error("De sponsor heeft geen geldig ID.");
 
-        if (!sponsorId) {
-            throw new Error("De sponsor heeft geen geldig ID.");
-        }
-
-        const response = await fetch(
-            `${SPONSOREN_URL}/${encodeURIComponent(sponsorId)}`,
-            { method: "DELETE" }
-        );
-
-        if (!response.ok) {
-            throw new Error("De sponsor kon niet worden verwijderd.");
-        }
-
-        return;
-    }
-
-    const payload = {
-        sponsorNaam: nieuweSponsor.naam,
-        beschrijving: nieuweSponsor.beschrijving || "",
-        logoUrl: nieuweSponsor.logo || "",
-        websiteUrl: nieuweSponsor.website || ""
-    };
-
-    const sponsorId = bestaandeSponsor?.sponsorId ?? bestaandeSponsor?.id;
-    const isUpdate = Boolean(sponsorId);
-    const response = await fetch(
-        isUpdate
-            ? `${SPONSOREN_URL}/${encodeURIComponent(sponsorId)}`
-            : SPONSOREN_URL,
-        {
-            method: isUpdate ? "PUT" : "POST",
-            headers: {
-                Accept: "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-        }
-    );
-
-    if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "De sponsor kon niet worden opgeslagen.");
-    }
-
-    return response.json();
-}
-
-function opslagfout(error) {
-    if (error?.name === "QuotaExceededError") {
-        return "De browseropslag is vol. Probeer een kleiner logo.";
-    }
-
-    return error?.message ||
-        "De wijziging kon niet worden opgeslagen. Controleer de browseropslag.";
+    const response = await fetch(`${SPONSOREN_URL}/${id}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Sponsor kon niet worden verwijderd.");
 }
 
 async function initialiseerSponsorbeheer() {
-    const lijst = document.querySelector("#sponsor-lijst");
+    const list = document.querySelector("#sponsor-lijst");
     const status = document.querySelector("#sponsor-status");
-    const toevoegen = document.querySelector("#sponsor-toevoegen");
+    const addButton = document.querySelector("#sponsor-toevoegen");
     const dialog = document.querySelector("#sponsor-dialog");
-    const formulier = document.querySelector("#sponsor-formulier");
+    const form = document.querySelector("#sponsor-formulier");
+    if (!list || !status || !addButton || !dialog || !form) return;
 
-    if (!lijst || !status || !toevoegen || !dialog || !formulier) return;
+    const name = form.elements.naam;
+    const description = form.elements.beschrijving;
+    const website = form.elements.website;
+    const logoInput = form.elements.logo;
+    const submit = form.querySelector('[type="submit"]');
+    const error = document.querySelector("#sponsor-fout");
+    const preview = document.querySelector("#logo-voorbeeld");
+    const previewImage = preview?.querySelector("img");
+    let editing = null;
+    let selectedLogo = "";
 
-    const naam = formulier.elements.naam;
-    const beschrijving = formulier.elements.beschrijving;
-    const website = formulier.elements.website;
-    const logo = formulier.elements.logo;
-    const opslaan = formulier.querySelector('[type="submit"]');
-    const fout = document.querySelector("#sponsor-fout");
-    const voorbeeld = document.querySelector("#logo-voorbeeld");
-    const afbeelding = voorbeeld?.querySelector("img");
+    const readImage = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
 
-    let bewerkteSponsor = null;
-    let gekozenLogo = "";
-    let bezigMetOpslaan = false;
-
-    function toonLogo() {
-        if (!voorbeeld || !afbeelding) return;
-
-        const heeftBestand = Boolean(logo.files?.length);
-        voorbeeld.hidden = !gekozenLogo && !heeftBestand;
-        afbeelding.hidden = !gekozenLogo;
-
-        if (gekozenLogo) {
-            afbeelding.src = logoAdres(gekozenLogo);
-        } else {
-            afbeelding.removeAttribute("src");
-        }
+    function updatePreview() {
+        if (!preview || !previewImage) return;
+        preview.hidden = !selectedLogo;
+        previewImage.hidden = !selectedLogo;
+        if (selectedLogo) previewImage.src = selectedLogo;
     }
 
-    function openFormulier(sponsor) {
-        formulier.reset();
-        bewerkteSponsor = sponsor;
-        gekozenLogo = sponsorLogo(sponsor || {});
-
-        naam.value = sponsorNaam(sponsor || {});
-        beschrijving.value = sponsor?.beschrijving || "";
-        website.value = sponsorWebsite(sponsor || {});
-
-        [naam, website, logo].forEach(veld => veld.setCustomValidity(""));
-        fout.textContent = "";
-        opslaan.disabled = false;
-
-        document.querySelector("#sponsor-formuliertitel").textContent =
-            sponsor ? "Sponsor bewerken" : "Sponsor toevoegen";
-
-        toonLogo();
+    function openForm(sponsor = null) {
+        editing = sponsor;
+        form.reset();
+        selectedLogo = sponsorLogo(sponsor ?? {});
+        name.value = sponsor ? sponsorNaam(sponsor) : "";
+        description.value = sponsor?.beschrijving ?? "";
+        website.value = sponsorWebsite(sponsor ?? {});
+        error.textContent = "";
+        document.querySelector("#sponsor-formuliertitel").textContent = sponsor
+            ? "Sponsor bewerken"
+            : "Sponsor toevoegen";
+        updatePreview();
         dialog.showModal();
-        naam.focus();
+        name.focus();
     }
 
-    function leesAfbeelding(bestand) {
-        return new Promise((resolve, reject) => {
-            const lezer = new FileReader();
-            lezer.onload = () => resolve(lezer.result);
-            lezer.onerror = () => reject(lezer.error);
-            lezer.readAsDataURL(bestand);
-        });
-    }
+    async function renderList() {
+        const sponsors = await laadSponsoren();
+        const rows = sponsors.map(sponsor => {
+            const row = document.createElement("li");
+            renderSponsor(row, sponsor);
 
-    async function verwerkLogo() {
-        const bestand = logo.files[0];
-        logo.setCustomValidity("");
-        fout.textContent = "";
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "secondary-button";
+            edit.textContent = "Bewerken";
+            edit.addEventListener("click", () => openForm(sponsor));
 
-        if (!bestand) {
-            toonLogo();
-            return;
-        }
-
-        opslaan.disabled = true;
-
-        try {
-            const toegestaneTypes = [
-                "image/png",
-                "image/jpeg",
-                "image/webp"
-            ];
-
-            if (!toegestaneTypes.includes(bestand.type)) {
-                throw new Error(
-                    "Kies een leesbare PNG-, JPG- of WebP-afbeelding."
-                );
-            }
-
-            const bron = await leesAfbeelding(bestand);
-            const controle = new Image();
-            controle.src = bron;
-            await controle.decode();
-
-            if (logo.files[0] === bestand) {
-                gekozenLogo = bron;
-            }
-        } catch (error) {
-            if (logo.files[0] === bestand) {
-                fout.textContent = error.message;
-                logo.setCustomValidity(error.message);
-            }
-        } finally {
-            if (logo.files[0] === bestand) {
-                opslaan.disabled = false;
-                toonLogo();
-            }
-        }
-    }
-
-    function toonLijst(sponsoren) {
-        const rijen = sponsoren.map(sponsor => {
-            const rij = document.createElement("li");
-            toonSponsor(rij, sponsor);
-
-            const bewerk = document.createElement("button");
-            bewerk.type = "button";
-            bewerk.className = "secondary-button";
-            bewerk.textContent = "Bewerken";
-            bewerk.addEventListener("click", () => openFormulier(sponsor));
-
-            const wis = document.createElement("button");
-            wis.type = "button";
-            wis.className = "secondary-button verwijderen";
-            wis.textContent = "Verwijderen";
-            wis.addEventListener("click", async () => {
-                if (!window.confirm(
-                    `Wil je ${sponsor.naam} verwijderen van beide homepages?`
-                )) return;
-
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "secondary-button verwijderen";
+            remove.textContent = "Verwijderen";
+            remove.addEventListener("click", async () => {
+                if (!confirm(`Wil je ${sponsorNaam(sponsor)} verwijderen?`)) return;
                 try {
-                    await wijzigSponsor(sponsor, null);
-                    status.textContent = `${sponsorNaam(sponsor)} is verwijderd.`;
-                    toonLijst(await laadSponsoren());
-                    toevoegen.focus();
+                    await deleteSponsor(sponsor);
+                    status.textContent = "Sponsor verwijderd.";
+                    await renderList();
                 } catch (error) {
-                    status.textContent = opslagfout(error);
+                    status.textContent = error.message;
                 }
             });
 
-            rij.append(bewerk, wis);
-            return rij;
+            row.append(edit, remove);
+            return row;
         });
 
-        lijst.replaceChildren(...rijen);
-
-        if (rijen.length === 0) {
-            const leeg = document.createElement("li");
-            leeg.textContent = "Er zijn nog geen sponsoren.";
-            lijst.appendChild(leeg);
-        }
+        list.replaceChildren(...rows);
+        if (!rows.length) list.innerHTML = "<li>Er zijn nog geen sponsoren.</li>";
     }
 
-    logo.addEventListener("change", verwerkLogo);
+    logoInput?.addEventListener("change", async () => {
+        const file = logoInput.files?.[0];
+        if (!file) return;
+        if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+            error.textContent = "Kies een PNG-, JPG- of WebP-afbeelding.";
+            logoInput.value = "";
+            return;
+        }
+        selectedLogo = await readImage(file);
+        updatePreview();
+    });
 
     document.querySelector("#logo-wissen")?.addEventListener("click", () => {
-        gekozenLogo = "";
-        logo.value = "";
-        logo.setCustomValidity("");
-        fout.textContent = "";
-        opslaan.disabled = false;
-        toonLogo();
+        selectedLogo = "";
+        logoInput.value = "";
+        updatePreview();
     });
 
-    toevoegen.addEventListener("click", () => openFormulier(null));
+    addButton.addEventListener("click", () => openForm());
+    document.querySelector("#sponsor-annuleren")?.addEventListener("click", () => dialog.close());
 
-    document.querySelector("#sponsor-annuleren")?.addEventListener("click", () => {
-        if (!bezigMetOpslaan) dialog.close();
-    });
-
-    dialog.addEventListener("cancel", event => {
-        if (bezigMetOpslaan) event.preventDefault();
-    });
-
-    naam.addEventListener("input", () => naam.setCustomValidity(""));
-    website.addEventListener("input", () => website.setCustomValidity(""));
-
-    formulier.addEventListener("submit", async event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
-        if (opslaan.disabled || bezigMetOpslaan) return;
+        if (!form.reportValidity()) return;
 
-        const adres = websiteAdres(website.value.trim());
-
-        if (!naam.value.trim()) {
-            naam.setCustomValidity("Vul de naam van de sponsor in.");
+        const validWebsite = websiteAdres(website.value.trim());
+        if (website.value.trim() && !validWebsite) {
+            website.setCustomValidity("Gebruik een URL met http:// of https://.");
+            website.reportValidity();
+            return;
         }
-
-        if (website.value && !adres) {
-            website.setCustomValidity(
-                "Gebruik een website met https:// of http://."
-            );
-        }
-
-        if (!formulier.reportValidity()) return;
-
-        bezigMetOpslaan = true;
-        opslaan.disabled = true;
+        website.setCustomValidity("");
+        submit.disabled = true;
 
         try {
-            await wijzigSponsor(bewerkteSponsor, {
-                naam: naam.value.trim(),
-                beschrijving: beschrijving.value.trim(),
-                website: adres,
-                logo: gekozenLogo
+            await saveSponsor(editing, {
+                naam: name.value.trim(),
+                beschrijving: description.value.trim(),
+                website: validWebsite,
+                logo: selectedLogo
             });
-
-            status.textContent = bewerkteSponsor
-                ? "Sponsor bijgewerkt."
-                : "Sponsor toegevoegd.";
-
             dialog.close();
-            toonLijst(await laadSponsoren());
-        } catch (error) {
-            fout.textContent = opslagfout(error);
+            status.textContent = editing ? "Sponsor bijgewerkt." : "Sponsor toegevoegd.";
+            await renderList();
+        } catch (saveError) {
+            error.textContent = saveError.message;
         } finally {
-            bezigMetOpslaan = false;
-            opslaan.disabled = false;
+            submit.disabled = false;
         }
     });
 
     try {
-        const sponsoren = await laadSponsoren();
-        toonLijst(sponsoren);
+        await renderList();
     } catch (error) {
         status.textContent = error.message;
-
-        lijst.innerHTML = `
-            <li class="load-error">
-                ${escapeHtml(error.message)}
-            </li>
-        `;
+        list.innerHTML = `<li class="load-error">${escapeHtml(error.message)}</li>`;
     }
 }
 
-async function laadContactgegevens() {
-    const response = await fetch(CONTACTGEGEVENS_URL, {
-        headers: { Accept: "application/json" },
-        cache: "no-store"
-    });
-
-    if (!response.ok) {
-        throw new Error(`Contactgegevens konden niet worden geladen (${response.status}).`);
-    }
-
-    const data = await response.json();
+function normaliseerContactgegevens(data) {
     return Array.isArray(data) ? data[0] ?? null : data;
 }
 
-async function slaContactgegevensOp(contactgegevens, contactgegevensId) {
+async function laadContactgegevens() {
+    const data = await getJson(CONTACTGEGEVENS_URL);
+    return normaliseerContactgegevens(data);
+}
+
+async function slaContactgegevensOp(id, values) {
     const payload = {
-        emailadres: contactgegevens.emailadres.trim(),
-        telefoonnummer: contactgegevens.telefoonnummer.trim(),
-        beschikbaarheid: contactgegevens.beschikbaarheid.trim()
+        emailadres: values.emailadres.trim(),
+        telefoonnummer: values.telefoonnummer.trim(),
+        beschikbaarheid: values.beschikbaarheid.trim()
     };
 
-    const isUpdate = Boolean(contactgegevensId);
-    const response = await fetch(
-        isUpdate
-            ? `${CONTACTGEGEVENS_URL}/${encodeURIComponent(contactgegevensId)}`
-            : CONTACTGEGEVENS_URL,
-        {
-            method: isUpdate ? "PUT" : "POST",
-            headers: {
-                Accept: "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload)
-        }
-    );
+    const response = await fetch(id ? `${CONTACTGEGEVENS_URL}/${id}` : CONTACTGEGEVENS_URL, {
+        method: id ? "PUT" : "POST",
+        headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    });
 
-    if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || "Contactgegevens konden niet worden opgeslagen.");
-    }
-
+    if (!response.ok) throw new Error(await response.text() || "Contactgegevens konden niet worden opgeslagen.");
     return response.status === 204 ? payload : response.json();
 }
 
 async function initialiseerContactgegevens() {
-    const formulier = document.querySelector("#contactgegevens-formulier");
-    if (!formulier) return;
+    const form = document.querySelector("#contactgegevens-formulier");
+    if (!form) return;
 
-    const email = formulier.elements.emailadres;
-    const telefoon = formulier.elements.telefoonnummer;
-    const beschikbaarheid = formulier.elements.beschikbaarheid;
+    const email = form.elements.emailadres;
+    const phone = form.elements.telefoonnummer;
+    const availability = form.elements.beschikbaarheid;
     const status = document.querySelector("#contactgegevens-status");
-    const opslaan = formulier.querySelector('[type="submit"]');
-
-    let contactgegevensId = null;
+    const submit = form.querySelector('[type="submit"]');
+    let id = null;
 
     try {
-        const contactgegevens = await laadContactgegevens();
-
-        if (contactgegevens) {
-            contactgegevensId = contactgegevens.contactgegevensId ?? contactgegevens.id ?? null;
-            email.value = contactgegevens.emailadres ?? "";
-            telefoon.value = contactgegevens.telefoonnummer ?? "";
-            beschikbaarheid.value = contactgegevens.beschikbaarheid ?? "";
+        const data = await laadContactgegevens();
+        if (data) {
+            id = data.contactgegevensId ?? data.id ?? null;
+            email.value = data.emailadres ?? "";
+            phone.value = data.telefoonnummer ?? "";
+            availability.value = data.beschikbaarheid ?? "";
         }
     } catch (error) {
         console.error("Contactgegevens laden mislukt:", error);
@@ -516,32 +398,27 @@ async function initialiseerContactgegevens() {
         status.className = "contactgegevens-status error";
     }
 
-    formulier.addEventListener("submit", async event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
-        if (!formulier.reportValidity()) return;
-
-        opslaan.disabled = true;
+        if (!form.reportValidity()) return;
+        submit.disabled = true;
         status.textContent = "Contactgegevens opslaan...";
         status.className = "contactgegevens-status";
 
         try {
-            const saved = await slaContactgegevensOp(
-                {
-                    emailadres: email.value,
-                    telefoonnummer: telefoon.value,
-                    beschikbaarheid: beschikbaarheid.value
-                },
-                contactgegevensId
-            );
-
-            contactgegevensId = saved?.contactgegevensId ?? saved?.id ?? contactgegevensId;
+            const saved = await slaContactgegevensOp(id, {
+                emailadres: email.value,
+                telefoonnummer: phone.value,
+                beschikbaarheid: availability.value
+            });
+            id = saved?.contactgegevensId ?? saved?.id ?? id;
             status.textContent = "Contactgegevens opgeslagen.";
         } catch (error) {
             console.error("Contactgegevens opslaan mislukt:", error);
             status.textContent = error.message;
             status.className = "contactgegevens-status error";
         } finally {
-            opslaan.disabled = false;
+            submit.disabled = false;
         }
     });
 }

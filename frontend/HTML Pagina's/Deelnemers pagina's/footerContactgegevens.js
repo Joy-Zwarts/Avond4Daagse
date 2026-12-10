@@ -17,7 +17,10 @@ function footerBehoudIcoon(element) {
     const icon = element.querySelector(":scope > i");
     element.replaceChildren();
 
-    if (icon) element.append(icon);
+    if (icon) {
+        element.append(icon);
+    }
+
     return element;
 }
 
@@ -25,10 +28,27 @@ function footerVulElement(element, value, type = "text") {
     if (!element) return;
 
     const valueText = footerWaarde(value);
-    footerBehoudIcoon(element);
+
+    // Zoek eerst een bestaande tekstcontainer.
+    let valueElement = element.querySelector(":scope > .contact-value");
+
+    if (!valueElement) {
+        valueElement = document.createElement("span");
+        valueElement.className = "contact-value";
+
+        // Verwijder alleen losse tekstnodes.
+        // i/svg-iconen van Font Awesome blijven behouden.
+        [...element.childNodes]
+            .filter(node => node.nodeType === Node.TEXT_NODE)
+            .forEach(node => node.remove());
+
+        element.append(valueElement);
+    }
+
+    valueElement.replaceChildren();
 
     if (valueText === FOOTER_CONTACT_FALLBACK || type === "text") {
-        element.append(document.createTextNode(valueText));
+        valueElement.textContent = valueText;
         return;
     }
 
@@ -36,8 +56,9 @@ function footerVulElement(element, value, type = "text") {
     link.href = type === "email"
         ? `mailto:${valueText}`
         : `tel:${valueText.replace(/[^+\d]/g, "")}`;
+
     link.textContent = valueText;
-    element.append(link);
+    valueElement.append(link);
 }
 
 function footerContactElementen() {

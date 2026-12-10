@@ -8,6 +8,8 @@ public class Nieuwsbericht
 
     public string NieuwsTitel { get; set; } = string.Empty;
 
+    public string Beschrijving { get; set; } = string.Empty;
+
     public string ThumbnailImage { get; set; } = string.Empty;
 
     public string Inhoud { get; set; } = string.Empty;

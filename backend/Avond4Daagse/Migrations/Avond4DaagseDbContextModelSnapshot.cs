@@ -697,6 +697,10 @@ namespace Avond4Daagse.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("NieuwsberichtId"));
 
+                    b.Property<string>("Beschrijving")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Inhoud")
                         .IsRequired()
                         .HasColumnType("text");
