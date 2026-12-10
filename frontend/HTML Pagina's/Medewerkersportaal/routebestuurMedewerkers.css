@@ -14,7 +14,8 @@
     --tab-background: #f4f6f8;
     --ink: #172033;
     --shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    --shadow-hover: 0 7px 18px rgba(0, 0, 0, 0.14);
+    --button-shadow: 0 4px 10px rgba(64, 86, 36, 0.25);
+    --button-shadow-hover: 0 6px 14px rgba(64, 86, 36, 0.35);
     --transition: 0.2s ease;
 }
 
@@ -191,11 +192,11 @@ nav a.active {
     margin-bottom: 45px;
 }
 
-/* Selector staat boven de routekaarten */
-
 .route-grid {
     display: block;
 }
+
+/* Avondselector */
 
 .eveningSelector {
     display: flex;
@@ -343,7 +344,7 @@ nav a.active {
     box-shadow: 0 0 0 3px rgba(64, 86, 36, 0.15);
 }
 
-/* 2,5 km en 5 km naast elkaar */
+/* Routekaarten */
 
 .route-options {
     display: grid;
@@ -362,7 +363,6 @@ nav a.active {
     background: #fbfcfd;
 }
 
-/* 2,5 km links en 5 km rechts, ongeacht de JS-volgorde */
 .route-option[data-distance="2.5"] {
     order: 1;
 }
@@ -417,38 +417,66 @@ nav a.active {
     background: #e8edf0;
 }
 
-.route-option-button {
-    display: flex;
+/* Alle primaire actieknoppen hebben exact dezelfde stijl */
+
+.route-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.route-actions button,
+.save-evening-button {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     width: 100%;
     min-height: 40px;
-    margin-top: 12px;
+    margin: 0;
     padding: 10px 16px;
     border: 1px solid var(--green);
     border-radius: 8px;
     color: var(--white);
     background: var(--green);
-    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+    box-shadow: var(--button-shadow);
     font-weight: 700;
-    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition), opacity var(--transition);
 }
 
-.route-option-button:hover:not(:disabled) {
+.route-actions button:hover:not(:disabled),
+.save-evening-button:hover:not(:disabled) {
     border-color: var(--green-dark);
+    color: var(--white);
     background: var(--green-dark);
-    box-shadow: 0 6px 14px rgba(64, 86, 36, 0.35);
+    box-shadow: var(--button-shadow-hover);
     transform: translateY(-2px);
 }
 
-.route-option-button:disabled {
+.route-actions button:disabled,
+.save-evening-button:disabled {
     cursor: wait;
     opacity: 0.7;
     transform: none;
     box-shadow: none;
 }
 
-/* Voeg deze regels toe aan routebestuurMedewerkers.css */
+.route-option-button {
+    margin-top: 0;
+}
+
+.save-route-button {
+    margin-top: 0;
+}
+
+.save-evening-button {
+    grid-column: 1 / -1;
+    align-self: end;
+    margin-top: 19px;
+}
+
+/* Tussenstops */
 
 .stops-section {
     padding: 14px;
@@ -547,18 +575,6 @@ nav a.active {
     transform: translateY(-1px);
 }
 
-@media (max-width: 560px) {
-    .stops-heading {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .add-stop-button {
-        width: 100%;
-    }
-}
-
-
 /* Responsive */
 
 @media (max-width: 1000px) {
@@ -627,12 +643,29 @@ nav a.active {
         grid-template-columns: 1fr;
     }
 
+    .save-evening-button {
+        margin-top: 0;
+    }
+
+    .route-actions {
+        grid-template-columns: 1fr;
+    }
+
     .route-option {
         padding: 14px;
     }
 
     .route-map {
         min-height: 240px;
+    }
+
+    .stops-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .add-stop-button {
+        width: 100%;
     }
 }
 
@@ -676,5 +709,84 @@ nav a.active {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+.route-pdf-section {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+}
+
+.route-pdf-label {
+    color: var(--dark);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.route-pdf-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.route-pdf-input {
+    width: 100%;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 8px !important;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--white);
+}
+
+.upload-pdf-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 16px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--green);
+    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+    font-weight: 700;
+    transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition), opacity var(--transition);
+}
+
+.upload-pdf-button:hover:not(:disabled) {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    box-shadow: 0 6px 14px rgba(64, 86, 36, 0.35);
+    transform: translateY(-2px);
+}
+
+.upload-pdf-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+    transform: none;
+    box-shadow: none;
+}
+
+.route-pdf-status {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+@media (max-width: 560px) {
+    .route-pdf-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .upload-pdf-button {
+        width: 100%;
     }
 }

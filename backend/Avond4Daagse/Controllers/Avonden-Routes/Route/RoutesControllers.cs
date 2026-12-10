@@ -350,4 +350,34 @@ public class RoutesController : ControllerBase
             "application/pdf",
             enableRangeProcessing: true);
     }
+
+    [HttpPut("{routeId:int}/avonden/{avondId:int}")]
+    public async Task<IActionResult> UpdateRouteTijd(
+        int routeId,
+        int avondId,
+        [FromBody] AvondRoute updatedKoppeling)
+    {
+        var koppeling = await _context.AvondRoutes
+            .FirstOrDefaultAsync(ar =>
+                ar.RouteId == routeId &&
+                ar.AvondId == avondId);
+
+        if (koppeling is null)
+        {
+            return NotFound("Deze route is niet aan deze avond gekoppeld.");
+        }
+
+        if (updatedKoppeling.Starttijd >= updatedKoppeling.Eindtijd)
+        {
+            return BadRequest(
+                "De starttijd moet vóór de eindtijd liggen.");
+        }
+
+        koppeling.Starttijd = updatedKoppeling.Starttijd;
+        koppeling.Eindtijd = updatedKoppeling.Eindtijd;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(koppeling);
+    }
 }

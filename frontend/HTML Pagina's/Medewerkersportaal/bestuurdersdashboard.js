@@ -1,15 +1,10 @@
 import { leesVoorbeeldgegevens } from './voorbeeldgegevens.js';
 
-// launchSettings.json gebruikt HTTPS 7143 en HTTP 5206.
-const API_BASE_URL = 'https://localhost:7143/api';
-const REQUESTS_URL = `${API_BASE_URL}/SchoolaccountAanvragen`;
+const API_BASE_URL = 'http://localhost:8080/api';
 const EVENTS_URL = `${API_BASE_URL}/Avond4Daagses`;
+const UPCOMING_EVENT_ID = 1;
 
 const elements = {
-    requestCount: document.querySelector('#open-request-count'),
-    requestBody: document.querySelector('#request-table-body'),
-    requestMessage: document.querySelector('#request-message'),
-    refreshButton: document.querySelector('#refresh-requests'),
     eventForm: document.querySelector('#upcoming-event-form'),
     eventName: document.querySelector('#event-name'),
     eventStartDate: document.querySelector('#event-start-date'),
@@ -17,7 +12,9 @@ const elements = {
     eventId: document.querySelector('#event-edit-id'),
     eventMessage: document.querySelector('#event-edit-message'),
     eventSaveButton: document.querySelector('#event-save-button'),
-    eventResetButton: document.querySelector('#event-reset-button')
+    eventResetButton: document.querySelector('#event-reset-button'),
+    openTotal: document.querySelector('#open-total'),
+    openInvoices: document.querySelector('#open-invoices')
 };
 
 let currentEvent = null;
@@ -28,144 +25,38 @@ const money = cents =>
         currency: 'EUR'
     });
 
-function formatDate(dateValue) {
-    if (!dateValue) return '—';
+function setEventMessage(message, isError = false) {
+    if (!elements.eventMessage) return;
 
-    return new Date(dateValue).toLocaleDateString('nl-NL', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-    });
+    elements.eventMessage.textContent = message;
+    elements.eventMessage.style.color = isError ? '#962e2e' : '';
 }
 
-function createCell(value) {
-    const cell = document.createElement('td');
-    cell.textContent = value || '—';
-    return cell;
-}
-
-function createActionCell(aanvraag) {
-    const cell = document.createElement('td');
-    cell.className = 'request-actions';
-
-    const approveButton = document.createElement('button');
-    approveButton.type = 'button';
-    approveButton.className = 'action-button approve-button';
-    approveButton.textContent = 'Goedkeuren';
-    approveButton.addEventListener('click', () =>
-        updateRequest(aanvraag.aanvraagId, 'goedkeuren'));
-
-    const rejectButton = document.createElement('button');
-    rejectButton.type = 'button';
-    rejectButton.className = 'action-button reject-button';
-    rejectButton.textContent = 'Afwijzen';
-    rejectButton.addEventListener('click', () =>
-        updateRequest(aanvraag.aanvraagId, 'afwijzen'));
-
-    cell.append(approveButton, rejectButton);
-    return cell;
-}
-
-function renderRequests(aanvragen) {
-    elements.requestBody.replaceChildren();
-    elements.requestCount.textContent = aanvragen.length;
-
-    if (aanvragen.length === 0) {
-        const row = document.createElement('tr');
-        const cell = document.createElement('td');
-        cell.colSpan = 6;
-        cell.className = 'empty-state';
-        cell.textContent = 'Er zijn geen openstaande aanmeldingen.';
-        row.appendChild(cell);
-        elements.requestBody.appendChild(row);
-        return;
-    }
-
-    for (const aanvraag of aanvragen) {
-        const row = document.createElement('tr');
-        const naam = `${aanvraag.voornaam || ''} ${aanvraag.achternaam || ''}`.trim();
-
-        row.append(
-            createCell(naam),
-            createCell(aanvraag.emailadres),
-            createCell(aanvraag.telefoonnummer),
-            createCell(aanvraag.schoolnaam),
-            createCell(formatDate(aanvraag.aanvraagDatum)),
-            createActionCell(aanvraag)
-        );
-
-        elements.requestBody.appendChild(row);
-    }
-}
-
-async function loadRequests() {
-    elements.requestMessage.textContent = 'Aanmeldingen laden...';
-
-    try {
-        const response = await fetch(`${REQUESTS_URL}/openstaand`, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            cache: 'no-store'
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                `Aanmeldingen konden niet worden geladen (${response.status}).`
-            );
-        }
-
-        const aanvragen = await response.json();
-        renderRequests(aanvragen);
-        elements.requestMessage.textContent = '';
-    } catch (error) {
-        elements.requestCount.textContent = '—';
-        elements.requestBody.replaceChildren();
-        elements.requestMessage.textContent = error.message;
-    }
-}
-
-async function updateRequest(id, action) {
-    const actionLabel = action === 'goedkeuren' ? 'goedkeuren' : 'afwijzen';
-
-    if (!window.confirm(`Weet je zeker dat je deze aanmelding wilt ${actionLabel}?`)) {
-        return;
-    }
-
-    try {
-        const response = await fetch(`${REQUESTS_URL}/${id}/${action}`, {
-            method: 'POST',
-            headers: { Accept: 'application/json' }
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(
-                errorText || `De aanmelding kon niet worden ${actionLabel}.`
-            );
-        }
-
-        await loadRequests();
-    } catch (error) {
-        elements.requestMessage.textContent = error.message;
-    }
+function formatDateInput(value) {
+    return value ? String(value).slice(0, 10) : '';
 }
 
 function fillEventForm(event) {
+    if (!event) return;
+
     elements.eventName.value = event.naam ?? '';
-    elements.eventStartDate.value = event.startdatum ?? '';
-    elements.eventEndDate.value = event.einddatum ?? '';
+    elements.eventStartDate.value = formatDateInput(event.startdatum);
+    elements.eventEndDate.value = formatDateInput(event.einddatum);
     elements.eventId.textContent = `Event #${event.avond4DaagseId}`;
 }
 
 async function loadUpcomingEvent() {
-    elements.eventMessage.textContent = 'Eventgegevens laden...';
+    setEventMessage('Eventgegevens laden...');
 
     try {
-        const response = await fetch(`${EVENTS_URL}/komend`, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            cache: 'no-store'
-        });
+        const response = await fetch(
+            `${EVENTS_URL}/${UPCOMING_EVENT_ID}`,
+            {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            }
+        );
 
         if (!response.ok) {
             const errorText = await response.text();
@@ -177,10 +68,13 @@ async function loadUpcomingEvent() {
 
         currentEvent = await response.json();
         fillEventForm(currentEvent);
-        elements.eventMessage.textContent = '';
+        setEventMessage('');
+
+        elements.eventSaveButton.disabled = false;
+        elements.eventResetButton.disabled = false;
     } catch (error) {
         currentEvent = null;
-        elements.eventMessage.textContent = error.message;
+        setEventMessage(error.message, true);
         elements.eventSaveButton.disabled = true;
         elements.eventResetButton.disabled = true;
     }
@@ -205,23 +99,21 @@ function validateEventForm() {
 async function saveUpcomingEvent(event) {
     event.preventDefault();
 
-    if (!currentEvent) {
-        return;
-    }
+    if (!currentEvent) return;
 
     const validationMessage = validateEventForm();
 
     if (validationMessage) {
-        elements.eventMessage.textContent = validationMessage;
+        setEventMessage(validationMessage, true);
         return;
     }
 
     elements.eventSaveButton.disabled = true;
-    elements.eventMessage.textContent = 'Eventgegevens opslaan...';
+    setEventMessage('Eventgegevens opslaan...');
 
     try {
         const response = await fetch(
-            `${EVENTS_URL}/${currentEvent.avond4DaagseId}`,
+            `${EVENTS_URL}/${UPCOMING_EVENT_ID}`,
             {
                 method: 'PUT',
                 headers: {
@@ -246,36 +138,33 @@ async function saveUpcomingEvent(event) {
 
         currentEvent = await response.json();
         fillEventForm(currentEvent);
-        elements.eventMessage.textContent =
-            'De eventgegevens zijn opgeslagen.';
+        setEventMessage('De eventgegevens zijn opgeslagen.');
     } catch (error) {
-        elements.eventMessage.textContent = error.message;
+        setEventMessage(error.message, true);
     } finally {
         elements.eventSaveButton.disabled = false;
     }
 }
 
 function resetEventForm() {
-    if (!currentEvent) {
-        return;
-    }
+    if (!currentEvent) return;
 
     fillEventForm(currentEvent);
-    elements.eventMessage.textContent = 'Wijzigingen teruggezet.';
+    setEventMessage('Wijzigingen teruggezet.');
 }
 
 async function loadInvoices() {
-    const list = document.querySelector('#open-invoices');
+    if (!elements.openTotal || !elements.openInvoices) return;
 
     try {
         const { invoices } = await leesVoorbeeldgegevens('financien.json');
         const open = invoices.filter(invoice => invoice.status === 'Openstaand');
 
-        document.querySelector('#open-total').textContent = money(
+        elements.openTotal.textContent = money(
             open.reduce((sum, invoice) => sum + invoice.cents, 0)
         );
 
-        list.replaceChildren();
+        elements.openInvoices.replaceChildren();
 
         for (const invoice of open) {
             const link = document.createElement('a');
@@ -284,21 +173,19 @@ async function loadInvoices() {
                 encodeURIComponent(invoice.id);
             link.textContent =
                 `Factuur ${invoice.number} · ${money(invoice.cents)}`;
-            list.append(link, document.createElement('br'));
+            elements.openInvoices.append(link, document.createElement('br'));
         }
 
         if (open.length === 0) {
-            list.textContent = 'Geen openstaande facturen.';
+            elements.openInvoices.textContent = 'Geen openstaande facturen.';
         }
     } catch (error) {
-        list.textContent = error.message;
+        elements.openInvoices.textContent = error.message;
     }
 }
 
-elements.refreshButton.addEventListener('click', loadRequests);
-elements.eventForm.addEventListener('submit', saveUpcomingEvent);
-elements.eventResetButton.addEventListener('click', resetEventForm);
+elements.eventForm?.addEventListener('submit', saveUpcomingEvent);
+elements.eventResetButton?.addEventListener('click', resetEventForm);
 
-loadRequests();
 loadUpcomingEvent();
 loadInvoices();

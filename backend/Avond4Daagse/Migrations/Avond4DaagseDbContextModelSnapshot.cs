@@ -124,6 +124,12 @@ namespace Avond4Daagse.Migrations
                     b.Property<DateOnly>("Datum")
                         .HasColumnType("date");
 
+                    b.Property<TimeOnly>("Eindtijd")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("Starttijd")
+                        .HasColumnType("time without time zone");
+
                     b.HasKey("AvondId");
 
                     b.HasIndex("Avond4DaagseId");

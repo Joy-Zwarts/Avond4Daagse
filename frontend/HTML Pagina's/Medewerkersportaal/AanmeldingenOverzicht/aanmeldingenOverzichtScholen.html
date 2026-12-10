@@ -53,6 +53,34 @@
 				  <button class="active" type="button" onclick="window.location.href='aanmeldingenOverzichtScholen.html'">Aanmeldingen via scholen</button>
         </div>
 
+        <section class="card request-card" aria-labelledby="request-title">
+              <div class="request-heading">
+                  <div>
+                      <h2 id="request-title" class="panel-title">Aanmeldingen contactpersonen scholen</h2>
+                      <p class="muted">Keur de openstaande aanmeldingen goed of wijs ze af.</p>
+                  </div>
+                  <button id="refresh-requests" class="secondary-button" type="button">Vernieuwen</button>
+              </div>
+
+              <p id="request-message" class="request-message" role="status"></p>
+
+              <div class="request-table-wrapper">
+                  <table class="table request-table">
+                      <thead>
+                          <tr>
+                              <th>Contactpersoon</th>
+                              <th>E-mailadres</th>
+                              <th>Telefoonnummer</th>
+                              <th>School</th>
+                              <th>Aangevraagd op</th>
+                              <th>Acties</th>
+                          </tr>
+                      </thead>
+                      <tbody id="request-table-body"></tbody>
+                  </table>
+              </div>
+          </section>
+
         <section id="schools"></section>
     </main>
 

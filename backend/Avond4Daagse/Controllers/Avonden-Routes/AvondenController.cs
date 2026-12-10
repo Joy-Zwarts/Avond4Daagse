@@ -44,6 +44,11 @@ public class AvondenController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] Avond avond)
     {
+        if (avond.Eindtijd <= avond.Starttijd)
+        {
+            return BadRequest("De eindtijd moet later zijn dan de starttijd.");
+        }
+
         var evenementBestaat = await _context.Avond4Daagses
             .AnyAsync(a => a.Avond4DaagseId == avond.Avond4DaagseId);
 
@@ -84,6 +89,11 @@ public class AvondenController : ControllerBase
             return NotFound("De avond bestaat niet.");
         }
 
+        if (updatedAvond.Eindtijd <= updatedAvond.Starttijd)
+        {
+            return BadRequest("De eindtijd moet later zijn dan de starttijd.");
+        }
+
         var evenementBestaat = await _context.Avond4Daagses
             .AnyAsync(a => a.Avond4DaagseId == updatedAvond.Avond4DaagseId);
 
@@ -92,9 +102,22 @@ public class AvondenController : ControllerBase
             return BadRequest("De opgegeven Avond4Daagse bestaat niet.");
         }
 
+        var avondnummerBestaat = await _context.Avonden
+            .AnyAsync(a =>
+                a.AvondId != id &&
+                a.Avond4DaagseId == updatedAvond.Avond4DaagseId &&
+                a.Avondnummer == updatedAvond.Avondnummer);
+
+        if (avondnummerBestaat)
+        {
+            return Conflict("Dit avondnummer bestaat al binnen deze Avond4Daagse.");
+        }
+
         avond.Avond4DaagseId = updatedAvond.Avond4DaagseId;
         avond.Avondnummer = updatedAvond.Avondnummer;
         avond.Datum = updatedAvond.Datum;
+        avond.Starttijd = updatedAvond.Starttijd;
+        avond.Eindtijd = updatedAvond.Eindtijd;
 
         await _context.SaveChangesAsync();
 

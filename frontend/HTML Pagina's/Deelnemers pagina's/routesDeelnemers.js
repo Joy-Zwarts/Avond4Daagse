@@ -20,14 +20,15 @@ function escapeHtml(value) {
 function formatDate(dateString) {
     if (!dateString) return "Onbekende datum";
 
-    return new Date(`${dateString}T00:00:00`).toLocaleDateString(
+    return new Date(`${String(dateString).slice(0, 10)}T00:00:00`).toLocaleDateString(
         "nl-NL",
         { day: "numeric", month: "long", year: "numeric" }
     );
 }
 
 function formatTime(timeString) {
-    return timeString ? timeString.slice(0, 5) : "-";
+    if (!timeString) return "-";
+    return String(timeString).slice(0, 5);
 }
 
 function createDirections(route) {
@@ -105,10 +106,7 @@ function createRouteCard(route, routeIndex) {
                     Ga naar Google Maps
                 </button>
                 ${route.hasPdf ? `
-                    <button
-                        class="routePdfButton"
-                        type="button"
-                        data-route-index="${routeIndex}">
+                    <button class="routePdfButton" type="button" data-route-index="${routeIndex}">
                         Open route-pdf
                     </button>
                 ` : ""}
@@ -118,20 +116,25 @@ function createRouteCard(route, routeIndex) {
 }
 
 function mapApiRoute(apiRoute, avond) {
-    const route = apiRoute.route;
+    const route = apiRoute.route ?? apiRoute;
 
     return {
         evening: avond.avondnummer,
+        eveningId: avond.avondId ?? avond.id,
         date: formatDate(avond.datum),
-        time: `${formatTime(apiRoute.starttijd)} - ${formatTime(apiRoute.eindtijd)}`,
-        distance: `${String(route.routeLengte).replace(".", ",")} km`,
-        start: route.startlocatie,
-        end: route.eindlocatie,
+
+        // De tijden komen uit de Avond en niet uit de route.
+        time: `${formatTime(avond.starttijd)} - ${formatTime(avond.eindtijd)}`,
+
+        distance: `${String(route.routeLengte ?? "").replace(".", ",")} km`,
+        start: route.startlocatie ?? "",
+        end: route.eindlocatie ?? "",
         stops: (route.tussenstops ?? [])
-            .sort((a, b) => a.volgorde - b.volgorde)
-            .map(stop => stop.locatie)
+            .slice()
+            .sort((a, b) => (a.volgorde ?? 0) - (b.volgorde ?? 0))
+            .map(stop => typeof stop === "string" ? stop : stop.locatie)
             .filter(Boolean),
-        note: route.korteBeschrijving,
+        note: route.korteBeschrijving ?? "",
         directions: (route.routebeschrijving ?? "")
             .split(/\r?\n/)
             .map(line => line.trim())
@@ -139,7 +142,7 @@ function mapApiRoute(apiRoute, avond) {
         voorzieningen: route.voorzieningen ?? [],
         hasPdf: Boolean(route.routePdf),
         pdfUrl: route.routePdf
-            ? `${API_BASE_URL}/Routes/${route.routeId}/pdf`
+            ? `${API_BASE_URL}/Routes/${route.routeId ?? route.id}/pdf`
             : null
     };
 }
@@ -150,15 +153,21 @@ async function loadRoutesFromApi(avondId) {
         fetch(`${API_BASE_URL}/Avonden/${avondId}`)
     ]);
 
-    if (!routesResponse.ok) throw new Error(`Routes API-fout: ${routesResponse.status}`);
-    if (!avondResponse.ok) throw new Error(`Avond API-fout: ${avondResponse.status}`);
+    if (!routesResponse.ok) {
+        throw new Error(`Routes API-fout: ${routesResponse.status}`);
+    }
+
+    if (!avondResponse.ok) {
+        throw new Error(`Avond API-fout: ${avondResponse.status}`);
+    }
 
     const [apiRoutes, avond] = await Promise.all([
         routesResponse.json(),
         avondResponse.json()
     ]);
 
-    routeData = apiRoutes.map(apiRoute => mapApiRoute(apiRoute, avond));
+    // Eerst de avond ophalen, daarna worden datum en tijden aan elke route gekoppeld.
+    routeData = (apiRoutes ?? []).map(apiRoute => mapApiRoute(apiRoute, avond));
 }
 
 function renderVoorzieningen() {
@@ -195,6 +204,7 @@ async function renderRoutes() {
         .filter(({ route }) => route.evening === selectedEvening);
 
     const date = routesForEvening[0]?.route.date ?? "Geen routes beschikbaar";
+    const time = routesForEvening[0]?.route.time ?? "Geen tijden beschikbaar";
 
     cards.innerHTML = `
         <div class="eveningSelector" aria-label="Avond selecteren">
@@ -204,7 +214,7 @@ async function renderRoutes() {
             <div class="eveningSelectorContent" aria-live="polite">
                 <span>Routes bekijken</span>
                 <strong>Avond ${selectedEvening} van 4</strong>
-                <small>${escapeHtml(date)}</small>
+                <small>${escapeHtml(date)} · ${escapeHtml(time)}</small>
             </div>
             <button class="eveningArrow" id="nextEvening" type="button" aria-label="Volgende avond" ${selectedEvening === 4 ? "disabled" : ""}>
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
@@ -234,15 +244,17 @@ async function renderRoutes() {
     cards.querySelectorAll(".showMoreDirections").forEach(button => {
         button.addEventListener("click", () => {
             const list = button.closest(".routePreview").querySelector(".directionsList");
-            [...list.querySelectorAll("li[hidden]")].slice(0, 2).forEach(step => step.hidden = false);
+            [...list.querySelectorAll("li[hidden]")]
+                .slice(0, 2)
+                .forEach(step => step.hidden = false);
+
             if (!list.querySelector("li[hidden]")) button.remove();
         });
     });
 
     cards.querySelectorAll(".routeButton").forEach(button => {
         button.addEventListener("click", () => {
-            const route = routeData[Number(button.dataset.routeIndex)];
-            openGoogleMaps(route);
+            openGoogleMaps(routeData[Number(button.dataset.routeIndex)]);
         });
     });
 
@@ -268,7 +280,9 @@ async function loadAndRenderRoutes() {
         renderVoorzieningen();
     } catch (error) {
         console.error("Verbinding met backend mislukt:", error);
-        if (cards) cards.innerHTML = "<p class=\"apiError\">De routes konden niet worden geladen.</p>";
+        if (cards) {
+            cards.innerHTML = "<p class=\"apiError\">De routes konden niet worden geladen.</p>";
+        }
     }
 }
 

@@ -530,3 +530,246 @@ td:nth-child(7) {
         transition-duration: 0.01ms !important;
     }
 }
+
+.school-request-card {
+    margin: 24px 0;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: var(--shadow-small);
+}
+
+.school-request-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.school-request-heading h2 {
+    margin: 0 0 5px;
+    color: var(--green);
+    font-size: 20px;
+}
+
+.school-request-heading p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.refresh-button {
+    padding: 9px 14px;
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    color: var(--white);
+    background: var(--green);
+    font-weight: 700;
+}
+
+.refresh-button:hover {
+    background: var(--green-dark);
+}
+
+.school-request-message {
+    min-height: 18px;
+    margin: 14px 0 8px;
+    color: var(--muted);
+}
+
+.school-request-table-wrapper {
+    overflow-x: auto;
+}
+
+.school-request-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.school-request-table th,
+.school-request-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+}
+
+.school-request-table th {
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.school-request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.school-approve-button,
+.school-reject-button {
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.school-approve-button {
+    border: 1px solid var(--green);
+    color: var(--white);
+    background: var(--green);
+}
+
+.school-reject-button {
+    border: 1px solid #e5bcbc;
+    color: #8b2d2d;
+    background: #fff5f5;
+}
+
+@media (max-width: 700px) {
+    .school-request-heading {
+        flex-direction: column;
+    }
+
+    .refresh-button {
+        width: 100%;
+    }
+}
+
+/* Schoolaanvragen zoals op het bestuurdersdashboard */
+
+.request-card {
+    margin: 24px 0;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: var(--shadow-small);
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition),
+        transform var(--transition);
+}
+
+.request-card:hover {
+    border-color: #d8dde1;
+    box-shadow: var(--shadow-medium);
+    transform: translateY(-2px);
+}
+
+.request-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.request-heading .panel-title {
+    margin: 0 0 4px;
+    color: var(--green);
+    font-size: 18px;
+}
+
+.request-heading .muted {
+    margin: 0;
+    color: var(--muted);
+}
+
+.request-message {
+    min-height: 18px;
+    margin: 14px 0 8px;
+    color: #9a5d00;
+}
+
+.secondary-button,
+.action-button {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.secondary-button {
+    color: var(--green);
+    border-color: #cbd5b5;
+    background: #f6f8ee;
+}
+
+.secondary-button:hover,
+.action-button:hover {
+    transform: translateY(-1px);
+}
+
+.request-table-wrapper {
+    overflow-x: auto;
+}
+
+.request-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.request-table th {
+    color: var(--muted);
+    font-weight: 700;
+    text-align: left;
+}
+
+.request-table td,
+.request-table th {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.request-table tr {
+    transition: background-color 0.2s ease;
+}
+
+.request-table tbody tr:hover td {
+    background: #fafbf8;
+}
+
+.request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.approve-button {
+    color: var(--white);
+    background: var(--green);
+}
+
+.approve-button:hover {
+    background: var(--green-dark);
+}
+
+.reject-button {
+    color: #8b2d2d;
+    border-color: #e5bcbc;
+    background: #fff5f5;
+}
+
+.reject-button:hover {
+    background: #ffe8e8;
+}
+
+.empty-state {
+    padding: 22px 10px !important;
+    color: var(--muted);
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .request-heading {
+        flex-direction: column;
+    }
+
+    .secondary-button {
+        align-self: flex-start;
+    }
+}

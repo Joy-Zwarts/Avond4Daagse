@@ -12,6 +12,10 @@ public class Avond
 
     public DateOnly Datum { get; set; }
 
+    public TimeOnly Starttijd { get; set; }
+
+    public TimeOnly Eindtijd { get; set; }
+
     [JsonIgnore]
     public Avond4Daagse? Avond4Daagse { get; set; }
 
