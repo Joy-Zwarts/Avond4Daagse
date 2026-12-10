@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const apiBase = String(window.AVOND4DAAGSE_API_BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
   const endpoint = `${apiBase}/api/shifts`;
+  const takenEndpoint = `${apiBase}/api/Taken`;
   const accountId = 3;
   const hasAccount = Number.isInteger(accountId) && accountId > 0;
   const agenda = document.querySelector('.agenda');
@@ -9,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const notice = document.querySelector('.notice');
   const names = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
   let shifts = [];
+  let taken = [];
   let weekStart = monday(new Date());
 
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -95,12 +97,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function renderTaken(errorMessage = '') {
+    const ordered = [...taken].sort((a, b) => Number(a.afgevinkt) - Number(b.afgevinkt) ||
+      (a.datumDeadline || '9999').localeCompare(b.datumDeadline || '9999'));
+    todo.innerHTML = `<h2 id="todo-title">To-do list</h2>
+      ${errorMessage ? `<p role="alert">${escapeHtml(errorMessage)}</p>` : ''}
+      ${ordered.length ? `<ul class="todo-list">${ordered.map(taak => `<li class="todo-item">
+        <label><input type="checkbox" data-taak-id="${taak.taakId}" ${taak.afgevinkt ? 'checked' : ''}>
+          <span>${escapeHtml(taak.taakTitel)}</span></label>
+        ${taak.beschrijving ? `<p class="muted">${escapeHtml(taak.beschrijving)}</p>` : ''}
+        ${taak.datumDeadline ? `<small class="muted">Deadline: ${labelDate(taak.datumDeadline.slice(0, 10))}</small>` : ''}
+      </li>`).join('')}</ul>` : '<p class="muted">Er zijn geen taken beschikbaar.</p>'}`;
+  }
 
-  todo.innerHTML = '<h2 id="todo-title">To-do list</h2><p class="muted">Er zijn geen taken beschikbaar.</p>';
+  async function loadTaken() {
+    if (!hasAccount) {
+      todo.innerHTML = '<h2 id="todo-title">To-do list</h2><p class="muted">Log in om je taken te bekijken.</p>';
+      return;
+    }
+    todo.innerHTML = '<h2 id="todo-title">To-do list</h2><p class="muted">Taken laden…</p>';
+    try {
+      const result = await request(`${takenEndpoint}/medewerker/${accountId}`);
+      if (!Array.isArray(result)) throw new Error('De API gaf geen lijst met taken terug.');
+      taken = result;
+      renderTaken();
+    } catch (error) {
+      todo.innerHTML = `<h2 id="todo-title">To-do list</h2><p role="alert">Taken konden niet worden geladen: ${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  todo.innerHTML = '<h2 id="todo-title">To-do list</h2><p class="muted">Taken laden…</p>';
   notice.querySelector('strong').textContent = hasAccount ? 'Mijn schema' : 'Niet ingelogd';
   notice.querySelector('span').textContent = hasAccount
     ? 'Kies een shift om je in te schrijven. Je kunt je later weer uitschrijven.'
     : 'Log in om je voor shifts in te schrijven en je eigen agenda te bekijken.';
+
+  todo.addEventListener('change', async event => {
+    const checkbox = event.target.closest('input[data-taak-id]');
+    if (!checkbox || !hasAccount) return;
+    const id = Number(checkbox.dataset.taakId);
+    checkbox.disabled = true;
+    try {
+      const updated = await request(`${takenEndpoint}/${id}/afvinken`, { method: 'PATCH' });
+      taken = taken.map(taak => taak.taakId === id ? updated : taak);
+      renderTaken();
+    } catch (error) {
+      renderTaken(`Afvinken mislukt: ${error.message}`);
+    }
+  });
 
   agenda.addEventListener('click', event => {
     const button = event.target.closest('[data-week]');
@@ -124,6 +168,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  window.addEventListener('focus', loadShifts);
+  window.addEventListener('focus', () => {
+    loadShifts();
+    loadTaken();
+  });
   loadShifts();
+  loadTaken();
 });
