@@ -6,43 +6,346 @@
     <title>Nieuwe post | Communicatiebeheer</title>
     <link rel="stylesheet" href="communicatiebeheerNieuwePost.css">
     <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
-    <script src="communicatiebeheerNieuwePost.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        emailjs.init({ publicKey: "ZSeVa24K_cw1-RuZU" });
+    </script>
 </head>
 <body>
     <header>
         <div class="topbar">
-            <a class="logo" href="../bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard"><img src="../../Images/avond4daagseLogo.png" alt="Avond4Daagse logo"></a>
-            <div class="regioLabel"><span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span><strong>Avond4daagse Berkel en Rodenrijs en Bergschenhoek Medewerkersportaal</strong></div>
-            <a class="account" href="../persoonlijkeAccountpaginaMedewerkers.html"><span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span><strong>Account</strong></a>
+            <a class="logo" href="../bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard">
+                <img src="../../Images/avond4daagseLogo.png" alt="Avond4Daagse logo">
+            </a>
+            <div class="regioLabel">
+                <span class="icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                <strong>Avond4daagse Berkel en Rodenrijs en Bergschenhoek Medewerkersportaal</strong>
+            </div>
+            <a class="account" href="../persoonlijkeAccountpaginaMedewerkers.html">
+                <span class="accountButton"><i class="fa-regular fa-user"></i></span>
+                <strong>Account</strong>
+            </a>
         </div>
         <nav aria-label="Hoofdnavigatie">
             <a href="../bestuurdersdashboard.html">Bestuurdersdashboard</a>
-			<a href="../AanmeldingenOverzicht/aanmeldingenOverzichtIndividueel.html">Aanmeldingen overzicht</a>
-			<a href="../draaiboekMedewerkers.html">Draaiboek</a>
-			<a href="../routebestuurMedewerkers.html">Routebeheer</a>
-			<a href="../roostersMedewerkers.html">Roosters</a>
-			<a href="../Financieel Dashboard/financieelDashboardOverzicht.html">Financieel dashboard</a>
-			<a class="active" href="communicatiebeheerMedewerkers.html">Communicatiebeheer</a>
-			<a href="../contactAfhandelingMedewerkers.html">Contact</a>
-			<a href="../Gebruikersbeheer/gebruikersbeheer.html">Gebruikersbeheer</a>
-			<a href="../mijnSchemaMedewerkers.html">Mijn Schema</a>
+            <a href="../AanmeldingenOverzicht/aanmeldingenOverzichtIndividueel.html">Aanmeldingen overzicht</a>
+            <a href="../draaiboekMedewerkers.html">Draaiboek</a>
+            <a href="../routebestuurMedewerkers.html">Routebeheer</a>
+            <a href="../roostersMedewerkers.html">Roosters</a>
+            <a href="../Financieel Dashboard/financieelDashboardOverzicht.html">Financieel dashboard</a>
+            <a class="active" href="communicatiebeheerMedewerkers.html">Communicatiebeheer</a>
+            <a href="../contactAfhandelingMedewerkers.html">Contact</a>
+            <a href="../Gebruikersbeheer/gebruikersbeheer.html">Gebruikersbeheer</a>
+            <a href="../mijnSchemaMedewerkers.html">Mijn Schema</a>
         </nav>
     </header>
-    <section class="page-head"><h1>Nieuwe post</h1><p>Publiceer een nieuwsbericht voor deelnemers.</p></section>
+
+    <section class="page-head">
+        <h1>Nieuwe post</h1>
+        <p>Publiceer een nieuwsbericht voor deelnemers.</p>
+    </section>
+
     <main class="container">
         <form class="card post-form" id="new-post-form">
             <h2 class="panel-title">Coverfoto uploaden</h2>
-            <label class="upload" for="post-image"><b>⇧</b><span>Sleep bestanden hierheen of klik om te bladeren</span><small id="image-name">JPG of PNG tot 10 MB</small></label>
+            <label class="upload" for="post-image">
+                <b>⇧</b>
+                <span>Sleep bestanden hierheen of klik om te bladeren</span>
+                <small id="image-name">JPG of PNG tot 10 MB</small>
+            </label>
             <input id="post-image" type="file" accept="image/png,image/jpeg" hidden>
+
             <label for="post-title">Titel</label>
             <input class="input" id="post-title" type="text" placeholder="Typ hier de titel van je post..." required>
+
             <label for="post-description">Beschrijving</label>
             <input class="input" id="post-description" type="text" placeholder="Typ hier de beschrijving van je post..." required>
+
             <label for="post-content">Inhoud</label>
-            <textarea id="post-content" placeholder="Typ hier de inhoud van je post..." required></textarea>
-            <label class="checkbox-label"><input id="newsletter" type="checkbox"><span>Stuur een update naar de mensen in de nieuwsbrief</span></label>
+            <textarea id="post-content" rows="14" placeholder="Typ hier de inhoud van je post..." required></textarea>
+            <small class="markdown-help">
+                Markdown toegestaan: <code>**vet**</code>, <code>*cursief*</code>,
+                <code># kop</code>, <code>- lijst</code> en
+                <code>[link](https://voorbeeld.nl)</code>.
+            </small>
+
+            <section class="markdown-preview" aria-live="polite">
+                <h3>Voorbeeld van de opmaak</h3>
+                <div id="markdown-preview-content" class="markdown-preview-content">
+                    <p class="preview-empty">Je Markdown-opmaak verschijnt hier.</p>
+                </div>
+            </section>
+
+            <label class="checkbox-label">
+                <input id="newsletter" type="checkbox">
+                <span>Stuur een update naar de mensen in de nieuwsbrief</span>
+            </label>
+
             <button class="button full" type="submit">➤ Publiceer post</button>
         </form>
     </main>
+
+    <script>
+        const API_BASE_URL = "http://localhost:8080/api";
+        const NIEUWSBERICHTEN_URL = `${API_BASE_URL}/Nieuwsberichten`;
+        const CONTACTPERSONEN_URL = `${API_BASE_URL}/Contactpersonen`;
+        const MEDEWERKERSACCOUNT_ID = 1;
+        const EMAILJS_SERVICE_ID = "service_qbo75gi";
+        const EMAILJS_TEMPLATE_ID = "template_5ov1xyk";
+        const NIEUWSBERICHT_URL_BASE =
+            "http://127.0.0.1:5500/frontend/HTML%20Pagina's/Deelnemers%20pagina's/Nieuws&Updates/updateLezenDeelnemers.html?artikel=";
+        const EMAIL_THUMBNAIL_URL =
+            "https://cdn.pixabay.com/photo/2023/11/27/01/51/reading-8414509_1280.jpg";
+
+        function escapeHtml(value = "") {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function renderMarkdown(markdown = "") {
+            const lines = escapeHtml(markdown).replace(/\r\n?/g, "\n").split("\n");
+            const output = [];
+            let listType = null;
+            let paragraph = [];
+            let inCode = false;
+            let codeLines = [];
+
+            const inline = value => value
+                .replace(/`([^`]+)`/g, "<code>$1</code>")
+                .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+                    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+                .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+                .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+                .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+                .replace(/_([^_]+)_/g, "<em>$1</em>");
+
+            const closeList = () => {
+                if (listType) {
+                    output.push(`</${listType}>`);
+                    listType = null;
+                }
+            };
+
+            const closeParagraph = () => {
+                if (paragraph.length) {
+                    output.push(`<p>${inline(paragraph.join("<br>"))}</p>`);
+                    paragraph = [];
+                }
+            };
+
+            lines.forEach(line => {
+                if (line.trim() === "```") {
+                    closeParagraph();
+                    closeList();
+                    if (inCode) {
+                        output.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
+                        codeLines = [];
+                    }
+                    inCode = !inCode;
+                    return;
+                }
+
+                if (inCode) {
+                    codeLines.push(line);
+                    return;
+                }
+
+                const heading = line.match(/^(#{1,3})\s+(.+)$/);
+                const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+                const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+
+                if (heading) {
+                    closeParagraph();
+                    closeList();
+                    output.push(`<h${heading[1].length + 2}>${inline(heading[2])}</h${heading[1].length + 2}>`);
+                } else if (unordered || ordered) {
+                    closeParagraph();
+                    const nextType = ordered ? "ol" : "ul";
+                    if (listType && listType !== nextType) closeList();
+                    if (!listType) {
+                        listType = nextType;
+                        output.push(`<${listType}>`);
+                    }
+                    output.push(`<li>${inline((unordered || ordered)[1])}</li>`);
+                } else if (!line.trim()) {
+                    closeParagraph();
+                    closeList();
+                } else {
+                    paragraph.push(line);
+                }
+            });
+
+            closeParagraph();
+            closeList();
+            if (inCode) output.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
+            return output.join("");
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function readJsonResponse(response) {
+            const text = await response.text();
+            let data = null;
+            try { data = text ? JSON.parse(text) : null; } catch { }
+            if (!response.ok) {
+                throw new Error(data?.detail || data?.title || text || `API-fout (${response.status}).`);
+            }
+            return data;
+        }
+
+        async function publiceerNieuwsbericht(payload) {
+            const response = await fetch(NIEUWSBERICHTEN_URL, {
+                method: "POST",
+                headers: { Accept: "application/json", "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            return readJsonResponse(response);
+        }
+
+        async function haalContactpersonenOp() {
+            const response = await fetch(CONTACTPERSONEN_URL, { headers: { Accept: "application/json" } });
+            const result = await readJsonResponse(response);
+            return Array.isArray(result) ? result : result?.items || result?.data || result?.value || [];
+        }
+
+        function getField(object, ...names) {
+            for (const name of names) {
+                if (object?.[name] !== undefined && object?.[name] !== null) return object[name];
+            }
+            return "";
+        }
+
+        async function verstuurNieuwsbriefUpdate({ contactpersonen, titel, beschrijving, nieuwsberichtId }) {
+            const ontvangers = contactpersonen.filter(contactpersoon =>
+                Boolean(getField(contactpersoon, "nieuwsbriefRegistratie", "NieuwsbriefRegistratie")) &&
+                Boolean(getField(contactpersoon, "emailadres", "Emailadres", "email", "Email"))
+            );
+
+            const link = `${NIEUWSBERICHT_URL_BASE}${encodeURIComponent(nieuwsberichtId)}`;
+            const resultaten = [];
+
+            for (const contactpersoon of ontvangers) {
+                const emailadres = String(getField(contactpersoon, "emailadres", "Emailadres", "email", "Email")).trim();
+                const voornaam = String(getField(contactpersoon, "voornaam", "Voornaam")).trim() || "daar";
+
+                try {
+                    const resultaat = await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                        voornaam,
+                        titel,
+                        beschrijving,
+                        thumbnail_image: EMAIL_THUMBNAIL_URL,
+                        link,
+                        emailadres
+                    });
+                    resultaten.push({ emailadres, succesvol: true, resultaat });
+                } catch (error) {
+                    console.error(`Nieuwsbrief verzenden mislukt voor ${emailadres}:`, error);
+                    resultaten.push({ emailadres, succesvol: false, fout: error?.text || error?.message || String(error) });
+                }
+            }
+            return resultaten;
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const form = document.querySelector("#new-post-form");
+            const imageInput = document.querySelector("#post-image");
+            const imageName = document.querySelector("#image-name");
+            const titleInput = document.querySelector("#post-title");
+            const descriptionInput = document.querySelector("#post-description");
+            const contentInput = document.querySelector("#post-content");
+            const preview = document.querySelector("#markdown-preview-content");
+            const newsletterInput = document.querySelector("#newsletter");
+
+            if (!form) return;
+
+            const updatePreview = () => {
+                const content = contentInput.value.trim();
+                preview.innerHTML = content
+                    ? renderMarkdown(content)
+                    : '<p class="preview-empty">Je Markdown-opmaak verschijnt hier.</p>';
+            };
+
+            contentInput.addEventListener("input", updatePreview);
+            updatePreview();
+
+            imageInput?.addEventListener("change", () => {
+                imageName.textContent = imageInput.files?.[0]?.name || "JPG of PNG tot 10 MB";
+            });
+
+            form.addEventListener("submit", async event => {
+                event.preventDefault();
+                if (!form.reportValidity()) return;
+
+                const title = titleInput.value.trim();
+                const description = descriptionInput.value.trim();
+                const content = contentInput.value.trim();
+                const selectedImage = imageInput?.files?.[0];
+                const sendNewsletter = Boolean(newsletterInput?.checked);
+                const submitButton = form.querySelector('[type="submit"]');
+
+                submitButton.disabled = true;
+                submitButton.textContent = "Publiceren...";
+
+                try {
+                    if (selectedImage && !["image/png", "image/jpeg"].includes(selectedImage.type)) {
+                        throw new Error("Gebruik een JPG- of PNG-bestand.");
+                    }
+                    if (selectedImage && selectedImage.size > 10 * 1024 * 1024) {
+                        throw new Error("De afbeelding mag maximaal 10 MB groot zijn.");
+                    }
+
+                    const thumbnailImage = selectedImage
+                        ? await readFileAsDataUrl(selectedImage)
+                        : "../../Images/schoolkids.png";
+
+                    const created = await publiceerNieuwsbericht({
+                        medewerkersaccountId: MEDEWERKERSACCOUNT_ID,
+                        nieuwsTitel: title,
+                        beschrijving: description,
+                        thumbnailImage,
+                        inhoud: content,
+                        nieuwsbriefUpdate: sendNewsletter
+                    });
+
+                    const nieuwsberichtId = created?.nieuwsberichtId ?? created?.id;
+                    if (!nieuwsberichtId) throw new Error("Het nieuwsbericht heeft geen ID gekregen.");
+
+                    let melding = "Nieuwsbericht gepubliceerd.";
+                    if (sendNewsletter) {
+                        const contactpersonen = await haalContactpersonenOp();
+                        const resultaten = await verstuurNieuwsbriefUpdate({
+                            contactpersonen,
+                            titel: title,
+                            beschrijving: description,
+                            nieuwsberichtId
+                        });
+                        const succesvol = resultaten.filter(resultaat => resultaat.succesvol).length;
+                        const mislukt = resultaten.length - succesvol;
+                        melding += ` ${succesvol} nieuwsbriefmail(s) verzonden`;
+                        if (mislukt) melding += `, ${mislukt} mislukt`;
+                    }
+
+                    alert(`${melding}.`);
+                    window.location.href = `communicatieBeheerEditPost.html?artikel=${encodeURIComponent(nieuwsberichtId)}`;
+                } catch (error) {
+                    console.error("Publiceren mislukt:", error);
+                    alert(`Publiceren mislukt: ${error.message}`);
+                    submitButton.disabled = false;
+                    submitButton.textContent = "➤ Publiceer post";
+                }
+            });
+        });
+    </script>
 </body>
 </html>
