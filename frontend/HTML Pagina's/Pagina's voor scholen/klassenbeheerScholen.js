@@ -1,8 +1,10 @@
 const classesElement = document.querySelector('#classes');
 const enrollmentStorageKey = 'avond4daagse-aangemelde-leerlingen';
-const classesStorageKey = 'avond4daagse-klassen';
-
 let classes = [];
+
+const schoolId = Number(
+    sessionStorage.getItem("schoolId")
+);
 
 function createId(prefix) {
     return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -28,10 +30,6 @@ function prepareClasses() {
             student.opmerkingen ??= 'n.v.t.';
         });
     });
-}
-
-function saveClasses() {
-    localStorage.setItem(classesStorageKey, JSON.stringify({ klassen: classes }));
 }
 
 function saveEnrollmentState() {
@@ -68,12 +66,18 @@ function restoreEnrollmentState() {
 }
 
 function findGroup(card) {
-    return classes.find((group) => String(group.nummer) === String(card.dataset.class));
+    return classes.find(
+        group => String(group.groepId) === String(card.dataset.class)
+    );
 }
 
 function findStudent(card, studentCard) {
     const group = findGroup(card);
-    const student = group?.leerlingen.find((item) => item.id === studentCard?.dataset.studentId);
+
+    const student = group?.leerlingen.find(
+        child => String(child.kindId) === String(studentCard?.dataset.studentId)
+    );
+
     return { group, student };
 }
 
@@ -84,18 +88,32 @@ function renderClasses() {
 
 function renderGroup(group) {
     return `
-        <article class="class-card" data-class="${escapeHtml(group.nummer)}">
+        <article class="class-card" data-class="${escapeHtml(group.groepId)}">
             <div class="class-header" role="button" tabindex="0" aria-expanded="true">
                 <div class="class-title">
                     <span class="class-icon"><i class="fa-solid fa-school"></i></span>
-                    <span>Groep ${escapeHtml(group.nummer)}</span>
+                    <span>Groep ${escapeHtml(group.groepNaam)}</span>
                 </div>
                 <div class="class-header-actions">
                     <div class="class-actions">
-                        <button class="delete-class-button" type="button" data-action="delete-class">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
+    <button
+        class="edit-class-button"
+        type="button"
+        data-action="edit-class"
+        aria-label="Groep bewerken"
+    >
+        <i class="fa-solid fa-pen"></i>
+    </button>
+
+    <button
+        class="delete-class-button"
+        type="button"
+        data-action="delete-class"
+        aria-label="Groep verwijderen"
+    >
+        <i class="fa-solid fa-trash"></i>
+    </button>
+</div>
                     <span class="chevron">⌄</span>
                 </div>
             </div>
@@ -110,13 +128,13 @@ function renderGroup(group) {
 
 function renderStudent(student) {
     return `
-        <article class="student-card" data-student-id="${escapeHtml(student.id)}">
+        <article class="student-card" data-student-id="${escapeHtml(student.kindId)}">
             <div class="student-card-heading">
                 <div class="student-identity">
                     <span class="student-avatar"><i class="fa-solid fa-child"></i></span>
                     <div>
-                        <h3>${escapeHtml(student.naam)}</h3>
-                        <p>Leerling uit klas ${escapeHtml(student.klas)}</p>
+                        <h3>${escapeHtml(`${student.voornaam} ${student.achternaam}`)}</h3>
+                        <p>Leerling uit klas ${escapeHtml(student.klasNaam || "Onbekend")}</p>
                     </div>
                 </div>
                 <div class="student-card-status-actions">
@@ -131,7 +149,7 @@ function renderStudent(student) {
                 </div>
             </div>
             <div class="student-details">
-                <div class="student-detail"><span>Contactpersoon</span><strong>${escapeHtml(student.contactpersoon)}</strong></div>
+                <div class="student-detail"><span>Contactpersoon</span><strong>Contactpersoon-ID: ${escapeHtml(student.contactpersoonId)}</strong></div>
                 <div class="student-detail"><span>Afstand</span><strong>${student.afstand === 'n.v.t.' ? 'n.v.t.' : `<span class="distance">${escapeHtml(student.afstand)}</span>`}</strong></div>
                 <div class="student-detail"><span>Eerdere deelname</span><strong>${escapeHtml(student.eerdereDeelname)}</strong></div>
                 <div class="student-detail student-detail-wide"><span>Opmerkingen</span><strong>${escapeHtml(student.opmerkingen)}</strong></div>
@@ -167,11 +185,26 @@ function renderEditForm(student) {
     return `
         <div class="edit-card-form">
             <div class="edit-card-grid">
-                <label>Naam kind<input name="edit-naam" value="${escapeHtml(student.naam)}" required></label>
-                <label>Contactpersoon<input name="edit-contactpersoon" value="${escapeHtml(student.contactpersoon)}" required></label>
-                <label>Klas<input name="edit-klas" value="${escapeHtml(student.klas)}" required></label>
+                <label>
+                    Voornaam
+                    <input name="edit-voornaam" value="${escapeHtml(student.voornaam)}" required>
+                </label>
+
+                <label>
+                    Achternaam
+                    <input name="edit-achternaam" value="${escapeHtml(student.achternaam)}" required>
+                </label>
+
+                <label>
+                    Contactpersoon-ID
+                    <input name="edit-contactpersoon-id" type="number" value="${escapeHtml(student.contactpersoonId)}" required>
+                </label>
             </div>
-            <div class="row-actions"><button class="save-button" type="button" data-action="save-edit">Opslaan</button><button class="cancel-button" type="button" data-action="cancel-edit">Annuleren</button></div>
+
+            <div class="row-actions">
+                <button class="save-button" type="button" data-action="save-edit">Opslaan</button>
+                <button class="cancel-button" type="button" data-action="cancel-edit">Annuleren</button>
+            </div>
         </div>
     `;
 }
@@ -179,10 +212,30 @@ function renderEditForm(student) {
 function renderAddStudentForm() {
     return `
         <div class="add-student-form">
-            <label>Naam kind<input name="new-naam" placeholder="Bijv. Tess" required></label>
-            <label>Contactpersoon<input name="new-contactpersoon" placeholder="Naam contactpersoon" required></label>
-            <label>Klas<input name="new-klas" placeholder="Bijv. 1a" required></label>
-            <div class="row-actions"><button class="save-button" type="button" data-action="save-student">Opslaan</button><button class="cancel-button" type="button" data-action="cancel-student">Annuleren</button></div>
+            <label>
+                Voornaam kind
+                <input name="new-voornaam" placeholder="Bijv. Tess" required>
+            </label>
+
+            <label>
+                Achternaam kind
+                <input name="new-achternaam" placeholder="Bijv. Jansen" required>
+            </label>
+
+            <label>
+                Contactpersoon-ID
+                <input name="new-contactpersoon-id" type="number" required>
+            </label>
+
+            <label>
+                Klas
+                <input name="new-klas" placeholder="Bijv. 1a" required>
+            </label>
+
+            <div class="row-actions">
+                <button class="save-button" type="button" data-action="save-student">Opslaan</button>
+                <button class="cancel-button" type="button" data-action="cancel-student">Annuleren</button>
+            </div>
         </div>
     `;
 }
@@ -196,11 +249,38 @@ function renderAddClassForm() {
 }
 
 function renderEditClassForm(group) {
-    return `<form class="edit-class-form"><label>Naam van de groep<input name="class-number" value="${escapeHtml(group.nummer)}" required></label><button class="save-button" type="submit">Opslaan</button><button class="cancel-button" type="button" data-action="cancel-class-edit">Annuleren</button></form>`;
+    return `
+        <form class="edit-class-form">
+            <label>
+                Naam van de groep
+                <input
+                    name="class-number"
+                    value="${escapeHtml(group.groepNaam)}"
+                    required
+                >
+            </label>
+
+            <button class="save-button" type="submit">
+                Opslaan
+            </button>
+
+            <button
+                class="cancel-button"
+                type="button"
+                data-action="cancel-class-edit"
+            >
+                Annuleren
+            </button>
+        </form>
+    `;
 }
 
 function uniqueGroupName(name, currentGroup = null) {
-    return name && !classes.some((group) => group !== currentGroup && String(group.nummer).toLowerCase() === name.toLowerCase());
+    return name && !classes.some(
+        group =>
+            group !== currentGroup &&
+            String(group.groepNaam).toLowerCase() === name.toLowerCase()
+    );
 }
 
 function bindEvents() {
@@ -252,16 +332,43 @@ function bindEvents() {
         studentCard.querySelector('input').focus();
     }));
 
-    document.querySelectorAll('[data-action="delete"]').forEach((button) => button.addEventListener('click', () => {
-        const card = button.closest('.class-card');
-        const studentCard = button.closest('.student-card');
-        const { group, student } = findStudent(card, studentCard);
-        if (!group || !student || !confirm(`Weet je zeker dat je ${student.naam} wilt verwijderen?`)) return;
-        group.leerlingen = group.leerlingen.filter((item) => item.id !== student.id);
-        saveClasses();
-        saveEnrollmentState();
-        renderClasses();
-    }));
+document
+    .querySelectorAll('[data-action="delete-class"]')
+    .forEach(button => {
+        button.addEventListener("click", async () => {
+            const card = button.closest(".class-card");
+            const group = findGroup(card);
+
+            if (!group) {
+                return;
+            }
+
+            if (
+                !confirm(
+                    `Weet je zeker dat je groep ${group.groepNaam} wilt verwijderen?`
+                )
+            ) {
+                return;
+            }
+
+            try {
+                await apiClient.delete(`/Groepen/${group.groepId}`);
+
+                classes = classes.filter(
+                    item => item.groepId !== group.groepId
+                );
+
+                saveEnrollmentState();
+                renderClasses();
+            } catch (error) {
+                console.error(error);
+
+                alert(
+                    `De groep kon niet worden verwijderd. Controleer of de groep nog klassen of kinderen bevat.\n\n${error.message}`
+                );
+            }
+        });
+    });
 
     document.querySelectorAll('.add-student').forEach((button) => button.addEventListener('click', () => {
         const card = button.closest('.class-card');
@@ -286,24 +393,48 @@ function bindEvents() {
         container.querySelector('input').focus();
     }));
 
-    document.querySelectorAll('[data-action="edit-class"]').forEach((button) => button.addEventListener('click', () => {
-        const card = button.closest('.class-card');
-        const group = findGroup(card);
-        const actions = card.querySelector('.class-actions');
-        actions.innerHTML = renderEditClassForm(group);
-        bindEditClass(actions, group);
-        actions.querySelector('input').focus();
-    }));
+document
+    .querySelectorAll('[data-action="edit-class"]')
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            const card = button.closest(".class-card");
+            const group = findGroup(card);
 
-    document.querySelectorAll('[data-action="delete-class"]').forEach((button) => button.addEventListener('click', () => {
-        const card = button.closest('.class-card');
-        const group = findGroup(card);
-        if (!group || !confirm(`Weet je zeker dat je groep ${group.nummer} en alle leerlingen wilt verwijderen?`)) return;
-        classes = classes.filter((item) => item !== group);
-        saveClasses();
-        saveEnrollmentState();
-        renderClasses();
-    }));
+            if (!group) {
+                return;
+            }
+
+            const actions = card.querySelector(".class-actions");
+
+            actions.innerHTML = renderEditClassForm(group);
+            bindEditClass(actions, group);
+
+            actions.querySelector("input").focus();
+        });
+    });
+
+document
+    .querySelectorAll('[data-action="delete-class"]')
+    .forEach(button => {
+        button.addEventListener("click", async () => {
+            const groepId = button.dataset.groepId;
+
+            try {
+                await apiClient.delete(`/Groepen/${groepId}`);
+
+                classes = classes.filter(
+                    item => item.groepId !== Number(groepId)
+                );
+
+                saveEnrollmentState();
+                renderClasses();
+            } catch (error) {
+                alert(
+                    `De groep kon niet worden verwijderd: ${error.message}`
+                );
+            }
+        });
+    });
 }
 
 function bindEnrollment(panel) {
@@ -324,73 +455,274 @@ function bindEnrollment(panel) {
     panel.querySelector('[data-action="cancel-enrollment"]').addEventListener('click', () => panel.remove());
 }
 
-function bindEdit(studentCard) {
-    studentCard.querySelector('[data-action="save-edit"]').addEventListener('click', () => {
-        const { student } = findStudent(studentCard.closest('.class-card'), studentCard);
-        const values = ['edit-naam', 'edit-contactpersoon', 'edit-klas'].map((name) => studentCard.querySelector(`[name="${name}"]`).value.trim());
-        if (!student || values.some((value) => !value)) return;
-        [student.naam, student.contactpersoon, student.klas] = values;
-        saveClasses();
-        renderClasses();
-    });
-    studentCard.querySelector('[data-action="cancel-edit"]').addEventListener('click', renderClasses);
+async function bindEdit(studentCard) {
+    studentCard
+        .querySelector('[data-action="save-edit"]')
+        .addEventListener("click", async () => {
+            const { student } = findStudent(
+                studentCard.closest(".class-card"),
+                studentCard
+            );
+
+            const voornaam = studentCard
+                .querySelector('[name="edit-voornaam"]')
+                .value
+                .trim();
+
+            const achternaam = studentCard
+                .querySelector('[name="edit-achternaam"]')
+                .value
+                .trim();
+
+            const contactpersoonId = Number(
+                studentCard
+                    .querySelector('[name="edit-contactpersoon-id"]')
+                    .value
+            );
+
+            if (!student || !voornaam || !achternaam || !contactpersoonId) {
+                alert("Vul alle velden in.");
+                return;
+            }
+
+            try {
+                const updatedChild = await apiClient.put(
+                    `/Kinderen/${student.kindId}`,
+                    {
+                        contactpersoonId,
+                        klasId: student.klasId,
+                        voornaam,
+                        achternaam
+                    }
+                );
+
+                Object.assign(student, updatedChild);
+                renderClasses();
+            } catch (error) {
+                alert(`Het kind kon niet worden aangepast: ${error.message}`);
+            }
+        });
+
+    studentCard
+        .querySelector('[data-action="cancel-edit"]')
+        .addEventListener("click", renderClasses);
 }
 
-function bindAddStudent(container, group) {
-    container.querySelector('[data-action="save-student"]').addEventListener('click', () => {
-        const values = ['new-naam', 'new-contactpersoon', 'new-klas'].map((name) => container.querySelector(`[name="${name}"]`).value.trim());
-        if (values.some((value) => !value)) return;
-        group.leerlingen.push({ id: createId('student'), naam: values[0], contactpersoon: values[1], klas: values[2], afstand: 'n.v.t.', eerdereDeelname: 'n.v.t.', opmerkingen: 'n.v.t.', aangemeld: false });
-        saveClasses();
-        renderClasses();
-    });
-    container.querySelector('[data-action="cancel-student"]').addEventListener('click', () => container.innerHTML = '');
+async function bindAddStudent(container, group) {
+    container
+        .querySelector('[data-action="save-student"]')
+        .addEventListener("click", async () => {
+            const voornaam = container
+                .querySelector('[name="new-voornaam"]')
+                .value
+                .trim();
+
+            const achternaam = container
+                .querySelector('[name="new-achternaam"]')
+                .value
+                .trim();
+
+            const contactpersoonId = Number(
+                container
+                    .querySelector('[name="new-contactpersoon-id"]')
+                    .value
+            );
+
+            const klasNaam = container
+                .querySelector('[name="new-klas"]')
+                .value
+                .trim();
+
+            if (!voornaam || !achternaam || !contactpersoonId || !klasNaam) {
+                alert("Vul alle velden in.");
+                return;
+            }
+
+            try {
+                let klas = group.klassen.find(
+                    item => item.klasNaam.toLowerCase() === klasNaam.toLowerCase()
+                );
+
+                if (!klas) {
+                    klas = await apiClient.post("/Klassen", {
+                        groepId: group.groepId,
+                        klasNaam
+                    });
+
+                    group.klassen.push(klas);
+                }
+
+                const child = await apiClient.post("/Kinderen", {
+                    contactpersoonId,
+                    klasId: klas.klasId,
+                    voornaam,
+                    achternaam
+                });
+
+                group.leerlingen.push({
+                    ...child,
+                    klasNaam: klas.klasNaam,
+                    aangemeld: false,
+                    afstand: "n.v.t.",
+                    eerdereDeelname: "n.v.t.",
+                    opmerkingen: "n.v.t."
+                });
+
+                renderClasses();
+            } catch (error) {
+                alert(`Het kind kon niet worden opgeslagen: ${error.message}`);
+            }
+        });
+
+    container
+        .querySelector('[data-action="cancel-student"]')
+        .addEventListener("click", () => {
+            container.innerHTML = "";
+        });
 }
 
 function bindAddClass(container) {
-    const form = container.querySelector('form');
-    form.addEventListener('submit', (event) => {
+    const form = container.querySelector("form");
+
+    form.addEventListener("submit", async event => {
         event.preventDefault();
-        const name = form.querySelector('input').value.trim();
-        if (!uniqueGroupName(name)) return;
-        classes.push({ nummer: name, leerlingen: [] });
-        saveClasses();
-        renderClasses();
+
+        const name = form
+            .querySelector('[name="class-number"]')
+            .value
+            .trim();
+
+        if (!name || !schoolId) {
+            alert("Vul een groepsnaam in en controleer of een school is geselecteerd.");
+            return;
+        }
+
+        const groupExists = classes.some(
+            group =>
+                group.groepNaam.toLowerCase() === name.toLowerCase()
+        );
+
+        if (groupExists) {
+            alert("Deze groep bestaat al.");
+            return;
+        }
+
+        try {
+            await apiClient.post("/Groepen", {
+                schoolId,
+                groepNaam: name,
+                schooljaar: new Date().getFullYear().toString()
+            });
+
+            await loadClasses();
+        } catch (error) {
+            alert(`De groep kon niet worden opgeslagen: ${error.message}`);
+        }
     });
-    container.querySelector('[data-action="cancel-class"]').addEventListener('click', () => container.innerHTML = '');
+
+    container
+        .querySelector('[data-action="cancel-class"]')
+        .addEventListener("click", () => {
+            container.innerHTML = "";
+        });
 }
 
 function bindEditClass(actions, group) {
-    const form = actions.querySelector('form');
-    form.addEventListener('submit', (event) => {
+    const form = actions.querySelector("form");
+
+    form.addEventListener("submit", async event => {
         event.preventDefault();
-        const name = form.querySelector('input').value.trim();
-        if (!uniqueGroupName(name, group)) return;
-        group.nummer = name;
-        saveClasses();
-        renderClasses();
+
+        const name = form
+            .querySelector('[name="class-number"]')
+            .value
+            .trim();
+
+        if (!name) {
+            return;
+        }
+
+        try {
+            await apiClient.put(`/Groepen/${group.groepId}`, {
+                schoolId: group.schoolId,
+                groepNaam: name,
+                schooljaar: group.schooljaar
+            });
+
+            await loadClasses();
+        } catch (error) {
+            alert(
+                `De groep kon niet worden aangepast: ${error.message}`
+            );
+        }
     });
-    actions.querySelector('[data-action="cancel-class-edit"]').addEventListener('click', renderClasses);
+
+    actions
+        .querySelector('[data-action="cancel-class-edit"]')
+        .addEventListener("click", renderClasses);
 }
 
 async function loadClasses() {
     try {
-        const stored = JSON.parse(localStorage.getItem(classesStorageKey) || 'null');
-        if (stored?.klassen && Array.isArray(stored.klassen)) {
-            classes = stored.klassen;
-        } else {
-            const response = await fetch('klassenbeheerScholen.json', { cache: 'no-store' });
-            if (!response.ok) throw new Error(`HTTP-fout ${response.status}`);
-            const data = await response.json();
-            classes = Array.isArray(data.klassen) ? data.klassen : [];
-            saveClasses();
-        }
+        const [groups, apiClasses, children] = await Promise.all([
+            apiClient.get("/Groepen"),
+            apiClient.get("/Klassen"),
+            apiClient.get("/Kinderen")
+        ]);
+
+        classes = groups
+            .filter(group => {
+                return !schoolId || Number(group.schoolId) === schoolId;
+            })
+            .map(group => {
+                const groupClasses = apiClasses.filter(
+                    apiClass => apiClass.groepId === group.groepId
+                );
+
+                const groupChildren = children.filter(child =>
+                    groupClasses.some(
+                        apiClass => apiClass.klasId === child.klasId
+                    )
+                );
+
+                return {
+                    groepId: group.groepId,
+                    schoolId: group.schoolId,
+                    groepNaam: group.groepNaam,
+                    schooljaar: group.schooljaar,
+                    klassen: groupClasses,
+                    leerlingen: groupChildren.map(child => {
+                        const childClass = groupClasses.find(
+                            apiClass => apiClass.klasId === child.klasId
+                        );
+
+                        return {
+                            kindId: child.kindId,
+                            contactpersoonId: child.contactpersoonId,
+                            klasId: child.klasId,
+                            klasNaam: childClass?.klasNaam || "Onbekend",
+                            voornaam: child.voornaam,
+                            achternaam: child.achternaam,
+                            aangemeld: false,
+                            afstand: "n.v.t.",
+                            eerdereDeelname: "n.v.t.",
+                            opmerkingen: "n.v.t."
+                        };
+                    })
+                };
+            });
+
         prepareClasses();
         restoreEnrollmentState();
         renderClasses();
     } catch (error) {
-        classesElement.innerHTML = '<p class="status-message">De klassen konden niet worden geladen. Open deze pagina via Live Server in VS Code.</p>';
         console.error(error);
+
+        classesElement.innerHTML = `
+            <p class="status-message">
+                De groepen, klassen en kinderen konden niet worden geladen.
+            </p>
+        `;
     }
 }
 
