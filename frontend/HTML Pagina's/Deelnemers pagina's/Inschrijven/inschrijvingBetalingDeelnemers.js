@@ -2,6 +2,9 @@ const storageKey = "avond4daagseInschrijving";
 const paymentStorageKey = "avond4daagseBetaling";
 const apiBaseUrl = "http://localhost:8080/api";
 
+const emailJsServiceId = "service_qbo75gi";
+const emailJsTemplateId = "template_mz9pm9n";
+
 // Gebruik hier bestaande IDs uit je database.
 const overzichtId = 1;
 const medewerkersaccountId = 1;
@@ -195,6 +198,87 @@ async function loadPaymentPage() {
     }
 }
 
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>'"]/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "'": "&#039;",
+        '"': "&quot;"
+    }[character]));
+}
+
+async function sendConfirmationEmail(paymentResult) {
+    const betaling =
+        paymentResult?.betaling ??
+        paymentResult?.Betaling ??
+        {};
+
+    const inschrijving =
+        paymentResult?.inschrijving ??
+        paymentResult?.Inschrijving ??
+        savedRegistration ??
+        {};
+
+    const emailadres = String(contact.emailadres ?? "").trim();
+
+    if (!emailadres || !emailadres.includes("@")) {
+        throw new Error(
+            `Ongeldig e-mailadres: ${emailadres || "(leeg)"}`
+        );
+    }
+
+    const contactnaam = [
+        contact.voornaam,
+        contact.achternaam
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    const bedrag = Number(
+        betaling.teBetalenBedrag ??
+        betaling.TeBetalenBedrag ??
+        0
+    );
+
+    const betaalwijze =
+        betaling.betaalwijze ??
+        betaling.Betaalwijze ??
+        paymentForm.querySelector(
+            'input[name="paymentMethod"]:checked'
+        )?.value ??
+        "";
+
+    const templateParams = {
+        emailadres,
+        contactnaam,
+        inschrijving_id: String(
+            getId(inschrijving) ?? inschrijvingId
+        ),
+        aantal_kinderen: String(participants.length),
+        betaalwijze,
+        bedrag: euro(bedrag),
+
+        kinderen: participants.map((child, index) => ({
+            nummer: String(index + 1),
+            naam: `${child.voornaam || ""} ${child.achternaam || ""}`.trim(),
+            afstand: Number(child.gekozenAfstand) === 5
+                ? "5 kilometer"
+                : "2,5 kilometer",
+            deelname: String(child.deelnameNummer ?? ""),
+            opmerkingen: child.opmerkingen || "Geen ondersteuning opgegeven"
+        }))
+    };
+
+    console.log("EmailJS parameters:", templateParams);
+
+    return emailjs.send(
+        emailJsServiceId,
+        emailJsTemplateId,
+        templateParams
+    );
+}
+
 paymentForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -252,8 +336,31 @@ paymentForm?.addEventListener("submit", async (event) => {
             payment: updatedPayment
         }));
 
-        sessionStorage.setItem("avond4daagseBetaalmethode", selectedMethod);
-        window.location.href = "inschrijvingVoltooidDeelnemers.html";
+        sessionStorage.setItem(
+            "avond4daagseBetaalmethode",
+            selectedMethod
+        );
+
+        paymentMessage.textContent =
+            "Betaling verwerkt. Bevestigingsmail wordt verzonden...";
+
+        try {
+            await sendConfirmationEmail(result);
+
+            paymentMessage.textContent =
+                "Betaling verwerkt. De bevestigingsmail is verzonden.";
+
+            window.location.href = "inschrijvingVoltooidDeelnemers.html";
+        } catch (emailError) {
+            console.error("Bevestigingsmail verzenden mislukt:", emailError);
+
+            paymentMessage.textContent =
+                "De betaling is verwerkt, maar de bevestigingsmail kon niet worden verzonden.";
+
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
     } catch (error) {
         console.error("Betaling verwerken mislukt.", error);
         paymentMessage.textContent =
