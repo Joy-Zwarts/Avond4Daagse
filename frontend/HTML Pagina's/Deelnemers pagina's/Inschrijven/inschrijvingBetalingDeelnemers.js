@@ -1,39 +1,204 @@
 const storageKey = "avond4daagseInschrijving";
-const pricePerChild = 8.5;
+const paymentStorageKey = "avond4daagseBetaling";
+const apiBaseUrl = "http://localhost:8080/api";
+
+// Gebruik hier bestaande IDs uit je database.
+const overzichtId = 1;
+const medewerkersaccountId = 1;
 
 const contactSummary = document.getElementById("contactSummary");
 const participantCount = document.getElementById("participantCount");
 const totalPrice = document.getElementById("totalPrice");
 const paymentForm = document.getElementById("paymentForm");
 const paymentMessage = document.getElementById("paymentMessage");
+const submitButton = paymentForm?.querySelector("button[type=submit]");
 
-const storedRegistration = sessionStorage.getItem(storageKey);
-const registration = storedRegistration ? JSON.parse(storedRegistration) : null;
-const participants = Array.isArray(registration?.participants) ? registration.participants : [];
-
-if (!registration || participants.length === 0) {
-    contactSummary.textContent = "Geen inschrijving gevonden";
-    participantCount.textContent = "0";
-    totalPrice.textContent = "€ 0,00";
-    paymentForm.querySelector("button").disabled = true;
-    paymentMessage.textContent = "Ga eerst terug naar de inschrijfpagina.";
-} else {
-    const contactName = [registration.contactName, registration.contactLastName]
-        .filter(Boolean)
-        .join(" ");
-
-    contactSummary.textContent = contactName || registration.email || "Niet ingevuld";
-    participantCount.textContent = String(participants.length);
-    totalPrice.textContent = new Intl.NumberFormat("nl-NL", {
-        style: "currency",
-        currency: "EUR"
-    }).format(participants.length * pricePerChild);
+function getId(value) {
+    return value?.inschrijvingId
+        ?? value?.InschrijvingId
+        ?? value?.id
+        ?? null;
 }
 
-paymentForm.addEventListener("submit", (event) => {
+function euro(value) {
+    return new Intl.NumberFormat("nl-NL", {
+        style: "currency",
+        currency: "EUR"
+    }).format(Number(value) || 0);
+}
+
+function readStorage(key) {
+    try {
+        const value = sessionStorage.getItem(key);
+        return value ? JSON.parse(value) : null;
+    } catch (error) {
+        console.error(`Ongeldige sessionStorage-data voor ${key}.`, error);
+        return null;
+    }
+}
+
+async function readResponse(response) {
+    const text = await response.text();
+    let data = null;
+
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch {
+        // De API gaf geen JSON terug.
+    }
+
+    if (!response.ok) {
+        const error = new Error(
+            data?.detail ||
+            data?.title ||
+            data?.message ||
+            text ||
+            `API-fout (${response.status}).`
+        );
+        error.status = response.status;
+        throw error;
+    }
+
+    return data;
+}
+
+async function getPayment(inschrijvingId) {
+    const response = await fetch(
+        `${apiBaseUrl}/Inschrijvingen/${inschrijvingId}/betaling`,
+        { headers: { Accept: "application/json" } }
+    );
+
+    return readResponse(response);
+}
+
+async function markPaymentAsPaid(
+    inschrijvingId,
+    betaalwijze,
+    transactienummer
+) {
+    const url = new URL(
+        `${apiBaseUrl}/Inschrijvingen/${inschrijvingId}/betaling/betaald`
+    );
+
+    url.searchParams.set("overzichtId", String(overzichtId));
+    url.searchParams.set(
+        "medewerkersaccountId",
+        String(medewerkersaccountId)
+    );
+
+    console.log("Betaalverzoek:", url.toString());
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+        },
+        body: JSON.stringify({
+            betaalwijze,
+            transactienummer
+        })
+    });
+
+    const text = await response.text();
+
+    console.log("Betaalresponse:", response.status, text);
+
+    let data = null;
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch {
+        // Geen JSON-response.
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data?.detail ||
+            data?.title ||
+            data?.message ||
+            text ||
+            `Betaling verwerken mislukt (${response.status}).`
+        );
+    }
+
+    return data;
+}
+
+const paymentRecord = readStorage(paymentStorageKey);
+const registrationRecord = readStorage(storageKey);
+
+const formData = paymentRecord?.formData
+    ?? registrationRecord?.formData
+    ?? registrationRecord;
+
+const savedRegistration = paymentRecord?.savedRegistration
+    ?? registrationRecord?.savedRegistration
+    ?? null;
+
+const inschrijvingId = paymentRecord?.inschrijvingId
+    ?? getId(savedRegistration);
+
+const participants = Array.isArray(formData?.kinderen)
+    ? formData.kinderen
+    : [];
+
+const contact = formData?.contactpersoon ?? {};
+
+function showError(message) {
+    contactSummary.textContent = "Geen geldige inschrijving gevonden";
+    participantCount.textContent = "0";
+    totalPrice.textContent = "€ 0,00";
+    paymentMessage.textContent = message;
+    paymentMessage.classList.add("error");
+
+    if (submitButton) {
+        submitButton.disabled = true;
+    }
+}
+
+async function loadPaymentPage() {
+    if (!inschrijvingId || participants.length === 0) {
+        showError(
+            "Ga eerst terug naar het overzicht en maak een geldige inschrijving aan."
+        );
+        return;
+    }
+
+    try {
+        const payment = await getPayment(inschrijvingId);
+        const amount = Number(
+            payment?.teBetalenBedrag
+            ?? payment?.TeBetalenBedrag
+            ?? 0
+        );
+
+        contactSummary.textContent = [
+            contact.voornaam,
+            contact.achternaam
+        ].filter(Boolean).join(" ") || contact.emailadres || "Niet ingevuld";
+
+        participantCount.textContent = String(participants.length);
+        totalPrice.textContent = euro(amount);
+
+        sessionStorage.setItem(paymentStorageKey, JSON.stringify({
+            ...paymentRecord,
+            inschrijvingId,
+            formData,
+            savedRegistration,
+            betaling: payment
+        }));
+    } catch (error) {
+        console.error("Betaling ophalen mislukt.", error);
+        showError(
+            "Er is geen openstaande betaling gevonden. Ga terug naar het overzicht en klik opnieuw op ‘Doorgaan naar betalen’."
+        );
+    }
+}
+
+paymentForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (!registration || participants.length === 0) {
+    if (!inschrijvingId || participants.length === 0) {
         return;
     }
 
@@ -41,15 +206,64 @@ paymentForm.addEventListener("submit", (event) => {
         'input[name="paymentMethod"]:checked'
     )?.value;
 
-    sessionStorage.setItem(
-        "avond4daagseBetaalmethode",
-        selectedMethod || "onbekend"
-    );
+    if (!selectedMethod) {
+        paymentMessage.textContent = "Kies eerst een betaalmethode.";
+        return;
+    }
 
-    paymentMessage.textContent = "Je betaling wordt voorbereid...";
+    const agreement = document.getElementById("agreement");
 
-    // Dit is voorlopig een demo; een echte betaalprovider kan hier later worden gekoppeld.
-    setTimeout(() => {
+    if (agreement && !agreement.checked) {
+        paymentMessage.textContent =
+            "Ga akkoord met de privacyverklaring voordat je doorgaat.";
+        return;
+    }
+
+    if (submitButton) {
+        submitButton.disabled = true;
+    }
+
+    paymentMessage.textContent = "Betaling wordt verwerkt...";
+
+    // Tijdelijke demo-transactie. Vervang dit later door het transactienummer
+    // dat je echte betaalprovider teruggeeft.
+    const transactienummer = `DEMO-${Date.now()}`;
+
+    try {
+        const result = await markPaymentAsPaid(
+            inschrijvingId,
+            selectedMethod,
+            transactienummer
+        );
+
+        const updatedPayment = result?.betaling
+            ?? result?.Betaling
+            ?? null;
+
+        const updatedRegistration = result?.inschrijving
+            ?? result?.Inschrijving
+            ?? savedRegistration;
+
+        sessionStorage.setItem(paymentStorageKey, JSON.stringify({
+            inschrijvingId,
+            formData,
+            savedRegistration: updatedRegistration,
+            betaling: updatedPayment,
+            payment: updatedPayment
+        }));
+
+        sessionStorage.setItem("avond4daagseBetaalmethode", selectedMethod);
         window.location.href = "inschrijvingVoltooidDeelnemers.html";
-    }, 700);
+    } catch (error) {
+        console.error("Betaling verwerken mislukt.", error);
+        paymentMessage.textContent =
+            `De betaling kon niet worden verwerkt: ${error.message}`;
+        paymentMessage.classList.add("error");
+
+        if (submitButton) {
+            submitButton.disabled = false;
+        }
+    }
 });
+
+loadPaymentPage();

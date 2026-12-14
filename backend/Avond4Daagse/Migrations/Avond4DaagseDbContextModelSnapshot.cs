@@ -593,7 +593,6 @@ namespace Avond4Daagse.Migrations
                         .HasColumnType("numeric");
 
                     b.Property<string>("Opmerkingen")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("InschrijvingId", "KindId");

@@ -12,7 +12,7 @@ public class InschrijvingKind
 
     public int DeelnameNummer { get; set; }
 
-    public string Opmerkingen { get; set; } = string.Empty;
+    public string? Opmerkingen { get; set; }
 
     [JsonIgnore]
     public Inschrijving? Inschrijving { get; set; }
