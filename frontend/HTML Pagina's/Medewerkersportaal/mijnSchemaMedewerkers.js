@@ -2,7 +2,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const apiBase = String(window.AVOND4DAAGSE_API_BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/, '');
   const endpoint = `${apiBase}/api/shifts`;
   const takenEndpoint = `${apiBase}/api/Taken`;
-  const accountId = 3;
+  const activiteitenEndpoint = `${apiBase}/api/Activiteiten`;
+  const accountId = Number(window.MEDEWERKERSACCOUNT_ID);
   const hasAccount = Number.isInteger(accountId) && accountId > 0;
   const agenda = document.querySelector('.agenda');
   const todo = document.querySelector('.todo');
@@ -11,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const names = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
   let shifts = [];
   let taken = [];
+  let activiteiten = [];
+  let activiteitenFout = '';
   let weekStart = monday(new Date());
 
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -49,18 +52,31 @@ document.addEventListener('DOMContentLoaded', () => {
       <h2 id="agenda-title">Agenda ${formatter.format(weekStart)} - ${formatter.format(end)} ${end.getFullYear()}</h2>
       <button class="week-button" type="button" data-week="1">Volgende week <span aria-hidden="true">›</span></button>
     </div>`;
+    if (activiteitenFout) {
+      const error = document.createElement('p');
+      error.setAttribute('role', 'alert');
+      error.textContent = `Activiteiten konden niet worden geladen: ${activiteitenFout}`;
+      agenda.append(error);
+    }
     names.forEach((name, index) => {
       const date = new Date(weekStart);
       date.setDate(date.getDate() + index);
       const events = shifts.filter(shift => shift.datum === localDate(date) && isMine(shift));
+      const dayActivities = activiteiten.filter(activity => activity.datum === localDate(date));
       const day = document.createElement('div');
       day.innerHTML = `<div class="daybar">${name}</div><div class="agenda-day">
         <b>${date.getDate()}</b>
-        ${events.length ? events.map(shift => `
+        ${events.map(shift => `
           <span>Shift: ${escapeHtml(shift.typeShift)}</span>
           <span class="muted">${escapeHtml(time(shift.begintijd))} - ${escapeHtml(time(shift.eindtijd))}</span>
           <button class="agenda-unregister" type="button" data-unregister="${shift.shiftId}">Uitschrijven</button>
-        `).join('') : '<span class="muted">Geen ingeschreven shifts</span>'}
+        `).join('')}
+        ${dayActivities.map(activity => `
+          <span>Activiteit: ${escapeHtml(activity.activiteitTitel)}</span>
+          <span class="muted">${escapeHtml(time(activity.tijd))}${activity.adres ? ` · ${escapeHtml(activity.adres)}` : ''}</span>
+          ${activity.notitie ? `<span class="muted">${escapeHtml(activity.notitie)}</span>` : ''}
+        `).join('')}
+        ${!events.length && !dayActivities.length ? '<span class="muted">Geen shifts of activiteiten</span>' : ''}
       </div>`;
       agenda.append(day);
     });
@@ -95,6 +111,25 @@ document.addEventListener('DOMContentLoaded', () => {
       openList.innerHTML = `<p class="empty">Shifts konden niet worden geladen: ${escapeHtml(error.message)}</p>`;
       agenda.innerHTML = '<h2 id="agenda-title">Agenda niet beschikbaar</h2>';
     }
+  }
+
+  async function loadActiviteiten() {
+    if (!hasAccount) {
+      activiteiten = [];
+      activiteitenFout = '';
+      renderAgenda();
+      return;
+    }
+    try {
+      const result = await request(`${activiteitenEndpoint}/medewerker/${accountId}`);
+      if (!Array.isArray(result)) throw new Error('De API gaf geen lijst met activiteiten terug.');
+      activiteiten = result.sort((a, b) => `${a.datum}${a.tijd}`.localeCompare(`${b.datum}${b.tijd}`));
+      activiteitenFout = '';
+    } catch (error) {
+      activiteiten = [];
+      activiteitenFout = error.message;
+    }
+    renderAgenda();
   }
 
   function renderTaken(errorMessage = '') {
@@ -171,7 +206,9 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('focus', () => {
     loadShifts();
     loadTaken();
+    loadActiviteiten();
   });
   loadShifts();
   loadTaken();
+  loadActiviteiten();
 });
