@@ -1,106 +1,48 @@
-const API_BASE_URL = "http://localhost:8080/api";
-const CONTACTPAGINA_CONTACTGEGEVENS_URL = `${API_BASE_URL}/ContactgegevensOrganisatie`;
-
-function normaliseerContactgegevens(data) {
-    return Array.isArray(data) ? data[0] ?? null : data;
-}
-
-function waardeOfFallback(value, fallback = "Nog te bevestigen") {
-    return String(value ?? "").trim() || fallback;
-}
-
-function maakEmailLink(element, emailadres) {
-    if (!element) return;
-
-    const waarde = waardeOfFallback(emailadres);
-    element.replaceChildren();
-
-    if (waarde === "Nog te bevestigen") {
-        element.textContent = waarde;
-        return;
-    }
-
-    const link = document.createElement("a");
-    link.href = `mailto:${waarde}`;
-    link.textContent = waarde;
-    element.appendChild(link);
-}
-
-function maakTelefoonLink(element, telefoonnummer) {
-    if (!element) return;
-
-    const waarde = waardeOfFallback(telefoonnummer);
-    element.replaceChildren();
-
-    if (waarde === "Nog te bevestigen") {
-        element.textContent = waarde;
-        return;
-    }
-
-    const link = document.createElement("a");
-    link.href = `tel:${waarde.replace(/[^+\d]/g, "")}`;
-    link.textContent = waarde;
-    element.appendChild(link);
-}
-
-function zetTekst(element, value, fallback = "Nog te bevestigen") {
-    if (!element) return;
-    element.textContent = waardeOfFallback(value, fallback);
-}
-
-function vindInfoItem(titel) {
-    return [...document.querySelectorAll("#infocardRight .infoItem")]
-        .find(item =>
-            item.querySelector("strong")?.textContent.trim().toLowerCase() === titel
-        );
-}
-
-function toonContactgegevens(gegevens) {
-    const emailadres = gegevens?.emailadres;
-    const telefoonnummer = gegevens?.telefoonnummer;
-    const beschikbaarheid = gegevens?.beschikbaarheid;
-
-    const emailItem = vindInfoItem("e-mail");
-    const telefoonItem = vindInfoItem("telefoon");
-    const beschikbaarheidItem = vindInfoItem("beschikbaarheid");
-
-    maakEmailLink(emailItem?.querySelector("small"), emailadres);
-    maakTelefoonLink(telefoonItem?.querySelector("small"), telefoonnummer);
-    zetTekst(beschikbaarheidItem?.querySelector("small"), beschikbaarheid);
-}
-
-async function laadContactgegevens() {
-    const response = await fetch(CONTACTPAGINA_CONTACTGEGEVENS_URL, {
-        headers: { Accept: "application/json" },
-        cache: "no-store"
+const apiBase = (window.AVOND4DAAGSE_API_BASE_URL || window.location.origin).replace(/\/$/, "");
+async function maakContactaanvraag(aanvraag) {
+    const response = await fetch(`${apiBase}/api/Contactaanvragen`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(aanvraag)
     });
-
+    const contentType = response.headers.get("content-type") || "";
+    const result = contentType.includes("json") ? await response.json() : await response.text();
     if (!response.ok) {
-        throw new Error(`Contactgegevens konden niet worden geladen (${response.status}).`);
+        const message = typeof result === "string" ? result :
+            result?.detail || result?.title ||
+            (result?.errors && Object.values(result.errors).flat().join(" ")) || `HTTP ${response.status}`;
+        throw new Error(message || `HTTP ${response.status}`);
     }
-
-    const gegevens = normaliseerContactgegevens(await response.json());
-
-    if (!gegevens) {
-        throw new Error("Er zijn nog geen contactgegevens beschikbaar.");
-    }
-
-    return gegevens;
+    return result;
 }
 
-function toonLaadfout(error) {
-    console.error("Contactgegevens laden mislukt:", error);
+const form = document.querySelector("#contactForm");
+const submitButton = form.querySelector('[type="submit"]');
+const feedback = document.createElement("p");
+feedback.setAttribute("role", "status");
+feedback.setAttribute("aria-live", "polite");
+form.append(feedback);
 
-    const fallback = "Nog te bevestigen";
-    document.querySelectorAll("#infocardRight .infoItem small")
-        .forEach(element => element.textContent = fallback);
-}
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
 
-document.addEventListener("DOMContentLoaded", async () => {
+    const aanvraag = {
+        naam: form.querySelector("#naam").value.trim(),
+        email: form.querySelector("#email").value.trim(),
+        onderwerp: form.querySelector("#onderwerp").value.trim(),
+        bericht: form.querySelector("#bericht").value.trim()
+    };
+
+    submitButton.disabled = true;
+    feedback.textContent = "Bericht wordt verzonden...";
     try {
-        const gegevens = await laadContactgegevens();
-        toonContactgegevens(gegevens);
+        await maakContactaanvraag(aanvraag);
+        form.reset();
+        feedback.textContent = "Je bericht is verzonden.";
     } catch (error) {
-        toonLaadfout(error);
+        feedback.textContent = `Verzenden mislukt: ${error.message}`;
+    } finally {
+        submitButton.disabled = false;
     }
 });

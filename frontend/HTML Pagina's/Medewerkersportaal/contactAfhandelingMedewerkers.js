@@ -1,177 +1,124 @@
-import "@talkjs/web-components";
-import { getTalkSession } from "@talkjs/core";
 
-const appId = "t8qqea2Z";
-const medewerkerId = "medewerker-joy";
-const standaardGesprekId = "aanmelding-4-daagse";
-
-const gesprekken = [
-    {
-        id: "aanmelding-avond4daagse",
-        onderwerp: "Aanmelding 4-daagse",
-        deelnemerId: "jan-de-vries",
-        deelnemerNaam: "Jan de Vries",
-        deelnemerEmail: "jan@example.com",
-        vraag: "Kan ik mij nog aanmelden voor de Avond4daagse?",
-        antwoord: "Ja, aanmelden kan nog tot en met vrijdag via het aanmeldformulier."
-    },
-    {
-        id: "starttijd-avond4daagse",
-        onderwerp: "Starttijd Avond4daagse",
-        deelnemerId: "sanne-jansen",
-        deelnemerNaam: "Sanne Jansen",
-        deelnemerEmail: "sanne@example.com",
-        vraag: "Hoe laat begint de Avond4daagse iedere avond?"
-    },
-    {
-        id: "route-avond4daagse",
-        onderwerp: "Route Avond4daagse",
-        deelnemerId: "peter-van-dijk",
-        deelnemerNaam: "Peter van Dijk",
-        deelnemerEmail: "peter@example.com",
-        vraag: "Waar kan ik de routes van de Avond4daagse bekijken?"
-    }
-];
-
-async function maakGebruikerAan(session, gebruiker) {
-    await session.currentUser.createIfNotExists({
-        name: gebruiker.naam,
-        email: gebruiker.email,
-        role: "default"
+const apiBase = (window.AVOND4DAAGSE_API_BASE_URL || window.location.origin).replace(/\/$/, "");
+async function request(path, options = {}) {
+    const response = await fetch(`${apiBase}${path}`, {
+        ...options,
+        headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers }
     });
-}
-
-async function maakGesprekAan(session, gesprek) {
-    const gesprekObject = session.conversation(gesprek.id);
-
-    await gesprekObject.createIfNotExists({
-        subject: gesprek.onderwerp
-    });
-
-    await gesprekObject
-        .participant(gesprek.deelnemerId)
-        .createIfNotExists();
-
-    return gesprekObject;
-}
-
-async function voegVraagToe(gesprek) {
-    const deelnemerSession = getTalkSession({
-        appId,
-        userId: gesprek.deelnemerId
-    });
-
-    await maakGebruikerAan(deelnemerSession, {
-        naam: gesprek.deelnemerNaam,
-        email: gesprek.deelnemerEmail
-    });
-
-    const deelnemerGesprek = deelnemerSession.conversation(gesprek.id);
-    const gegevens = await deelnemerGesprek.get();
-
-    if (!gegevens.lastMessage) {
-        await deelnemerGesprek.send(gesprek.vraag);
+    if (response.status === 204) return null;
+    const contentType = response.headers.get("content-type") || "";
+    const result = contentType.includes("json") ? await response.json() : await response.text();
+    if (!response.ok) {
+        const message = typeof result === "string" ? result :
+            result?.detail || result?.title ||
+            (result?.errors && Object.values(result.errors).flat().join(" ")) || `HTTP ${response.status}`;
+        throw new Error(message || `HTTP ${response.status}`);
     }
+    return result;
+}
+const aanvragenRoute = "/api/Contactaanvragen";
+const reactiesRoute = "/api/Contactreacties";
+const contactaanvragenApi = {
+    lijst: () => request(aanvragenRoute),
+    detail: (id) => request(`${aanvragenRoute}/${id}`),
+    aanmaken: (aanvraag) => request(aanvragenRoute, { method: "POST", body: JSON.stringify(aanvraag) }),
+    statusWijzigen: (id, status) => request(`${aanvragenRoute}/${id}/status?status=${encodeURIComponent(status)}`, { method: "PATCH" }),
+    verwijderen: (id) => request(`${aanvragenRoute}/${id}`, { method: "DELETE" })
+};
+const contactreactiesApi = {
+    lijst: () => request(reactiesRoute),
+    detail: (id) => request(`${reactiesRoute}/${id}`),
+    aanmaken: (reactie) => request(reactiesRoute, { method: "POST", body: JSON.stringify(reactie) }),
+    verwijderen: (id) => request(`${reactiesRoute}/${id}`, { method: "DELETE" })
+};
+
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const property = (object, key) => object?.[key] ?? object?.[key[0].toUpperCase() + key.slice(1)];
+const idOf = (item) => property(item, "contactaanvraagId");
+
+const oldList = document.querySelector("#conversationList");
+const oldChat = document.querySelector("#conversationChatbox");
+const list = document.createElement("div");
+const chat = document.createElement("div");
+list.id = "conversationList";
+chat.id = "conversationChatbox";
+oldList.replaceWith(list);
+oldChat.replaceWith(chat);
+let aanvragen = [];
+let selectedId = null;
+
+async function reload() {
+    aanvragen = await contactaanvragenApi.lijst();
+    if (!aanvragen.some((a) => idOf(a) === selectedId)) selectedId = aanvragen.length ? idOf(aanvragen[0]) : null;
+    render();
 }
 
-async function voegAntwoordToe(session, gesprek) {
-    if (!gesprek.antwoord) {
-        return;
-    }
-
-    const antwoordKey = `antwoord-${gesprek.id}`;
-
-    if (localStorage.getItem(antwoordKey) === "ja") {
-        return;
-    }
-
-    const medewerkerGesprek = session.conversation(gesprek.id);
-    await medewerkerGesprek.send(gesprek.antwoord);
-
-    localStorage.setItem(antwoordKey, "ja");
+function render() {
+    list.innerHTML = aanvragen.length ? aanvragen.map((a) => `
+        <button type="button" class="thread" data-id="${idOf(a)}" style="display:block;width:100%;text-align:left;cursor:pointer;background:${idOf(a) === selectedId ? "#dce2bd" : "#fbfcfd"}">
+            <b>${escapeHtml(property(a, "onderwerp") ?? "Contactaanvraag")}</b><br>
+            ${escapeHtml(property(a, "naam") ?? property(a, "email") ?? `Aanvraag ${idOf(a)}`)} · ${escapeHtml(property(a, "status") ?? "Nieuw")}
+        </button>`).join("") : '<p class="threads">Geen contactaanvragen gevonden.</p>';
+    const aanvraag = aanvragen.find((a) => idOf(a) === selectedId);
+    if (!aanvraag) { chat.innerHTML = '<div class="chat">Selecteer een contactaanvraag.</div>'; return; }
+    const reacties = property(aanvraag, "reacties") ?? [];
+    chat.innerHTML = `<div class="chat" style="overflow-y:auto">
+        <h2>${escapeHtml(property(aanvraag, "onderwerp") ?? "Contactaanvraag")}</h2>
+        <p><b>${escapeHtml(property(aanvraag, "naam") ?? "Afzender")}</b> · ${escapeHtml(property(aanvraag, "email"))}</p>
+        <div class="message"><p>${escapeHtml(property(aanvraag, "bericht"))}</p></div>
+        <div id="replyHistory">${reacties.map((r) => `<div class="message" style="margin:12px 0 0 auto"><p>${escapeHtml(property(r, "bericht"))}</p><small>${escapeHtml(property(r, "datum") ?? "")}</small><button type="button" data-remove-reply="${property(r, "contactreactieId")}">Verwijderen</button></div>`).join("")}</div>
+        <label for="request-status">Status</label>
+        <select id="request-status" class="input" style="width:auto">${["Nieuw", "In behandeling", "Beantwoord", "Gesloten"].map((s) => `<option ${property(aanvraag, "status") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+        <button type="button" id="delete-request">Aanvraag verwijderen</button>
+        <form id="reply-form" class="reply" style="position:static;margin-top:24px">
+            <input id="reply-text" class="input" aria-label="Reactie" required placeholder="Typ een reactie...">
+            <button type="submit" class="reply-button" aria-label="Reactie verzenden">➤</button>
+        </form>
+    </div>`;
 }
 
-function haalGesprekIdUitEvent(event) {
-    return (
-        event?.detail?.conversation?.id ||
-        event?.detail?.id ||
-        event?.detail?.conversationId ||
-        event?.conversation?.id
-    );
-}
+list.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-id]");
+    if (!button) return;
+    selectedId = Number(button.dataset.id);
+    render();
+});
 
-function selecteerGesprek(lijst, chatbox, gesprekId) {
-    if (!gesprekId) {
-        return;
-    }
+chat.addEventListener("change", async (event) => {
+    if (event.target.id !== "request-status") return;
+    try { await contactaanvragenApi.statusWijzigen(selectedId, event.target.value); await reload(); }
+    catch (error) { alert(error.message); await reload(); }
+});
 
-    console.log("Gesprek wisselen naar:", gesprekId);
-
-    // Houd de selectie in de lijst en de chatbox gelijk.
-    lijst.selectedConversationId = gesprekId;
-    lijst.setAttribute("selected-conversation-id", gesprekId);
-
-    chatbox.conversationId = gesprekId;
-    chatbox.setAttribute("conversation-id", gesprekId);
-}
-
-async function initialiseerTalkJS() {
+chat.addEventListener("click", async (event) => {
     try {
-        await customElements.whenDefined("t-conversation-list");
-        await customElements.whenDefined("t-chatbox");
-
-        const medewerkerSession = getTalkSession({
-            appId,
-            userId: medewerkerId
-        });
-
-        await medewerkerSession.currentUser.createIfNotExists({
-            name: "Joy Zwarts",
-            email: "J.Zwarts@student.hhs.nl",
-            role: "default"
-        });
-
-        for (const gesprek of gesprekken) {
-            await medewerkerSession.user(gesprek.deelnemerId)
-                .createIfNotExists({
-                    name: gesprek.deelnemerNaam,
-                    email: gesprek.deelnemerEmail,
-                    role: "default"
-                });
-
-            await maakGesprekAan(medewerkerSession, gesprek);
-            await voegVraagToe(gesprek);
+        if (event.target.id === "delete-request") {
+            if (!confirm("Deze aanvraag verwijderen? Dit kan alleen als er geen reacties zijn.")) return;
+            await contactaanvragenApi.verwijderen(selectedId);
+            await reload();
         }
-
-        // Alleen het eerste gesprek krijgt een antwoord van de medewerker.
-        await voegAntwoordToe(medewerkerSession, gesprekken[0]);
-
-        const lijst = document.querySelector("#conversationList");
-        const chatbox = document.querySelector("#conversationChatbox");
-
-        if (!lijst || !chatbox) {
-            throw new Error("TalkJS-lijst of chatbox niet gevonden.");
+        const button = event.target.closest("[data-remove-reply]");
+        if (button && confirm("Deze reactie verwijderen?")) {
+            await contactreactiesApi.verwijderen(Number(button.dataset.removeReply));
+            await reload();
         }
+    } catch (error) { alert(error.message); }
+});
 
-        lijst.addEventListener("select-conversation", (event) => {
-            console.log("select-conversation event:", event.detail);
-
-            const geselecteerdId = haalGesprekIdUitEvent(event);
-
-            if (!geselecteerdId) {
-                console.warn("Geen conversation-ID gevonden.");
-                return;
-            }
-
-            selecteerGesprek(lijst, chatbox, geselecteerdId);
-        });
-
-        selecteerGesprek(lijst, chatbox, standaardGesprekId);
-
-        console.log("Drie TalkJS-gesprekken zijn geladen.");
-    } catch (error) {
-        console.error("TalkJS-fout:", error);
+chat.addEventListener("submit", async (event) => {
+    if (event.target.id !== "reply-form") return;
+    event.preventDefault();
+    const medewerkersaccountId = Number(window.MEDEWERKERSACCOUNT_ID);
+    if (!Number.isInteger(medewerkersaccountId) || medewerkersaccountId <= 0) {
+        alert("Geen medewerkersaccount-ID beschikbaar. Koppel window.MEDEWERKERSACCOUNT_ID aan de ingelogde gebruiker.");
+        return;
     }
-}
+    const bericht = document.querySelector("#reply-text").value.trim();
+    if (!bericht) return;
+    try {
+        await contactreactiesApi.aanmaken({ contactaanvraagId: selectedId, medewerkersaccountId, bericht });
+        await reload();
+    } catch (error) { alert(error.message); }
+});
 
-initialiseerTalkJS();
+reload().catch((error) => { chat.textContent = `Contactaanvragen laden mislukt: ${error.message}`; });
