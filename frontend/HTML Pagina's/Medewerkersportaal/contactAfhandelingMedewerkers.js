@@ -83,25 +83,37 @@ function renderChat() {
     const aanvraag = aanvragen.find((a) => idOf(a) === selectedId);
     if (!aanvraag) { chat.textContent = "Selecteer een contactaanvraag."; return; }
     chat.innerHTML = `<div class="chat">
-        <h2>${escapeHtml(property(aanvraag, "onderwerp") || "Contactaanvraag")}</h2>
-        <p><b>${escapeHtml(property(aanvraag, "naamPersoon") || "Afzender onbekend")}</b>
-            · ${escapeHtml(property(aanvraag, "emailadres") || "Geen e-mailadres")}</p>
-        <div class="message">${escapeHtml(property(aanvraag, "bericht"))}</div>
-        <div id="replyHistory">${reacties.map((r) => `<div class="message">
-            <p>${escapeHtml(property(r, "bericht"))}</p>
-            <small>${escapeHtml(property(r, "datum") || "")}</small>
-            <button type="button" data-remove-reply="${Number(property(r, "contactreactieId"))}">Verwijderen</button>
-        </div>`).join("")}</div>
-        ${reactieFout ? `<p role="alert">${escapeHtml(reactieFout)}</p>` : ""}
-        <label for="request-status">Status</label>
-        <select id="request-status" class="input">${["Nieuw", "In behandeling", "Beantwoord", "Gesloten"].map((s) =>
-            `<option ${property(aanvraag, "status") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-        <button type="button" id="delete-request">Aanvraag verwijderen</button>
+        <div class="chat-header">
+            <div class="chat-details">
+                <h2>${escapeHtml(property(aanvraag, "onderwerp") || "Contactaanvraag")}</h2>
+                <p><b>${escapeHtml(property(aanvraag, "naamPersoon") || "Afzender onbekend")}</b>
+                    · ${escapeHtml(property(aanvraag, "emailadres") || "Geen e-mailadres")}</p>
+            </div>
+            <div class="chat-actions">
+                <label for="request-status">Status</label>
+                <select id="request-status" class="input">${["Nieuw", "In behandeling", "Beantwoord", "Gesloten"].map((s) =>
+                    `<option ${property(aanvraag, "status") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+                <button type="button" id="delete-request">Aanvraag verwijderen</button>
+            </div>
+        </div>
+        <div class="chat-messages">
+            <div class="message incoming">${escapeHtml(property(aanvraag, "bericht"))}</div>
+            <div id="replyHistory">${reacties.map((r) => `<div class="message outgoing">
+                <p>${escapeHtml(property(r, "bericht") ?? property(r, "inhoud"))}</p>
+                <div class="message-meta">
+                    <small>${escapeHtml(property(r, "datum") || "")}</small>
+                    <button type="button" data-remove-reply="${Number(property(r, "contactreactieId"))}">Verwijderen</button>
+                </div>
+            </div>`).join("")}</div>
+            ${reactieFout ? `<p role="alert">${escapeHtml(reactieFout)}</p>` : ""}
+        </div>
         <form id="reply-form" class="reply">
             <input id="reply-text" class="input" aria-label="Reactie" required placeholder="Typ een reactie...">
             <button type="submit" class="reply-button" aria-label="Reactie verzenden">➤</button>
         </form>
     </div>`;
+    const messages = chat.querySelector(".chat-messages");
+    messages.scrollTop = messages.scrollHeight;
 }
 
 list.addEventListener("click", (event) => {
@@ -138,15 +150,11 @@ chat.addEventListener("click", async (event) => {
 chat.addEventListener("submit", async (event) => {
     if (event.target.id !== "reply-form") return;
     event.preventDefault();
-    const medewerkersaccountId = Number(window.MEDEWERKERSACCOUNT_ID);
-    if (!Number.isInteger(medewerkersaccountId) || medewerkersaccountId <= 0) {
-        alert("Geen medewerkersaccount-ID beschikbaar. Koppel window.MEDEWERKERSACCOUNT_ID aan de ingelogde gebruiker.");
-        return;
-    }
-    const bericht = document.querySelector("#reply-text").value.trim();
-    if (!bericht) return;
+    const medewerkersaccountId = 3; // Tijdelijk hardcoded; later weer uit de sessie ophalen.
+    const inhoud = document.querySelector("#reply-text").value.trim();
+    if (!inhoud) return;
     try {
-        await reactiesApi.aanmaken({ contactaanvraagId: selectedId, medewerkersaccountId, bericht });
+        await reactiesApi.aanmaken({ contactaanvraagId: selectedId, medewerkersaccountId, inhoud });
         await reload();
     } catch (error) { alert(error.message); }
 });
