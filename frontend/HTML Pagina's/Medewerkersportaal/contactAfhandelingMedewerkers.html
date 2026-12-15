@@ -4,25 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact | Avond4daagse Berkel en Rodenrijs en Bergschenhoek</title>
-
-    <link rel="stylesheet" href="contactAfhandelingMedewerkers.css">
     <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
-    <style>
-        .talk-layout { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); min-height: 550px; }
-        #conversationList { border-right: 1px solid #ddd; overflow-y: auto; }
-        #conversationChatbox { min-width: 0; padding: 20px; overflow-y: auto; }
-        #conversationList .thread { display: block; width: 100%; padding: 16px; border: 0; border-bottom: 1px solid #ddd; text-align: left; cursor: pointer; background: #fff; }
-        #conversationList .thread.selected { background: #dce2bd; }
-        #conversationList .threads { padding: 16px; }
-        #conversationChatbox .message { padding: 12px; margin: 16px 0; background: #f2f5f8; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-        #conversationChatbox .reply { display: flex; gap: 8px; margin-top: 24px; }
-        #conversationChatbox .reply .input { flex: 1; min-width: 0; }
-        @media (max-width: 650px) { .talk-layout { grid-template-columns: 1fr; } #conversationList { max-height: 240px; border-right: 0; border-bottom: 1px solid #ddd; } }
-    </style>
     <script>
         window.AVOND4DAAGSE_API_BASE_URL ||= "http://localhost:8080";
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        emailjs.init({
+            publicKey: "vPZDYAkt-J94cK28e"
+        });
+    </script>
     <script type="module" src="contactAfhandelingMedewerkers.js"></script>
+    <link rel="stylesheet" href="contactAfhandelingMedewerkers.css">
 </head>
 <body>
     <header>

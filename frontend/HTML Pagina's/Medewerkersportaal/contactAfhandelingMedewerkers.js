@@ -1,42 +1,19 @@
-const apiBase = window.AVOND4DAAGSE_API_BASE_URL?.replace(/\/$/, "");
-const list = document.querySelector("#conversationList");
-const chat = document.querySelector("#conversationChatbox");
+const apiBase = (
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
+
 const aanvragenRoute = "/api/Contactaanvragen";
 const reactiesRoute = "/api/Contactreacties";
+const medewerkersaccountsRoute = "/api/Medewerkersaccounts";
+const accountsRoute = "/api/Accounts";
 
-const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-const property = (object, key) => object?.[key] ?? object?.[key[0].toUpperCase() + key.slice(1)];
-const idOf = (item) => Number(property(item, "contactaanvraagId"));
+const EMAILJS_SERVICE_ID = "service_oplvml4";
+const EMAILJS_TEMPLATE_ID = "template_h4hmqv9";
+const MEDEWERKERSACCOUNT_ID = 1;
 
-async function request(path, options = {}) {
-    if (!apiBase) throw new Error("Stel AVOND4DAAGSE_API_BASE_URL in op de URL van de API.");
-    const response = await fetch(`${apiBase}${path}`, {
-        ...options,
-        headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers }
-    });
-    if (response.status === 204) return null;
-    const contentType = response.headers.get("content-type") || "";
-    const result = contentType.includes("json") ? await response.json() : await response.text();
-    if (!response.ok) {
-        const message = typeof result === "string" ? result :
-            result?.detail || result?.title ||
-            (result?.errors && Object.values(result.errors).flat().join(" ")) || `HTTP ${response.status}`;
-        throw new Error(message || `HTTP ${response.status}`);
-    }
-    return result;
-}
+const list = document.querySelector("#conversationList");
+const chat = document.querySelector("#conversationChatbox");
 
-const aanvragenApi = {
-    lijst: () => request(aanvragenRoute),
-    statusWijzigen: (id, status) => request(`${aanvragenRoute}/${id}/status?status=${encodeURIComponent(status)}`, { method: "PATCH" }),
-    verwijderen: (id) => request(`${aanvragenRoute}/${id}`, { method: "DELETE" })
-};
-const reactiesApi = {
-    lijst: () => request(reactiesRoute),
-    aanmaken: (reactie) => request(reactiesRoute, { method: "POST", body: JSON.stringify(reactie) }),
-    verwijderen: (id) => request(`${reactiesRoute}/${id}`, { method: "DELETE" })
-};
 
 let aanvragen = [];
 let selectedId = null;
@@ -46,15 +23,359 @@ let reactieFout = "";
 const verzendenBezig = new Set();
 const verzondenChats = new Set();
 
-async function reload() {
-    const data = await aanvragenApi.lijst();
-    if (!Array.isArray(data)) throw new Error("De API retourneert geen lijst met contactaanvragen.");
-    aanvragen = data;
-    if (!aanvragen.some((a) => idOf(a) === selectedId)) selectedId = aanvragen.length ? idOf(aanvragen[0]) : null;
-    reacties = [];
-    reactiesGeladen = false;
-    render();
-    await loadReacties();
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function property(object, key) {
+    if (!object) return undefined;
+    return object[key] ?? object[key[0].toUpperCase() + key.slice(1)];
+}
+
+function firstValue(object, ...keys) {
+    for (const key of keys) {
+        const value = property(object, key);
+        if (value !== undefined && value !== null && String(value).trim() !== "") {
+            return value;
+        }
+    }
+    return "";
+}
+
+function idOfAanvraag(item) {
+    return Number(firstValue(item, "contactaanvraagId"));
+}
+
+function idOfReactie(item) {
+    return Number(firstValue(item, "contactreactieId"));
+}
+
+async function request(path, options = {}) {
+    const response = await fetch(`${apiBase}${path}`, {
+        ...options,
+        headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            Accept: "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    if (response.status === 204) return null;
+
+    const contentType = response.headers.get("content-type") || "";
+    const text = await response.text();
+    let result = text;
+
+    if (contentType.includes("json") && text) {
+        try {
+            result = JSON.parse(text);
+        } catch {
+            result = text;
+        }
+    }
+
+    if (!response.ok) {
+        const message = typeof result === "string"
+            ? result
+            : result?.detail || result?.title ||
+              (result?.errors && Object.values(result.errors).flat().join(" ")) ||
+              `HTTP ${response.status}`;
+        throw new Error(message || `HTTP ${response.status}`);
+    }
+
+    return result;
+}
+
+const aanvragenApi = {
+    lijst: () => request(aanvragenRoute),
+    ophalen: id => request(`${aanvragenRoute}/${id}`),
+    statusWijzigen: (id, status) => request(
+        `${aanvragenRoute}/${id}/status?status=${encodeURIComponent(status)}`,
+        { method: "PATCH" }
+    ),
+    verwijderen: id => request(`${aanvragenRoute}/${id}`, { method: "DELETE" })
+};
+
+const reactiesApi = {
+    lijst: () => request(reactiesRoute),
+    ophalen: id => request(`${reactiesRoute}/${id}`),
+    aanmaken: reactie => request(reactiesRoute, {
+        method: "POST",
+        body: JSON.stringify(reactie)
+    }),
+    verwijderen: id => request(`${reactiesRoute}/${id}`, { method: "DELETE" })
+};
+
+const medewerkersaccountsApi = {
+    ophalen: id => request(`${medewerkersaccountsRoute}/${id}`)
+};
+
+const accountsApi = {
+    ophalen: id => request(`${accountsRoute}/${id}`)
+};
+
+function formatDate(value) {
+    if (!value) return new Date().toLocaleString("nl-NL");
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleString("nl-NL");
+}
+
+function getLatestReaction(reactions, contactaanvraagId, medewerkersaccountId) {
+    return reactions
+        .filter(reaction =>
+            Number(firstValue(reaction, "contactaanvraagId")) === Number(contactaanvraagId) &&
+            Number(firstValue(reaction, "medewerkersaccountId")) === Number(medewerkersaccountId)
+        )
+        .sort((a, b) => new Date(firstValue(b, "datum") || 0) - new Date(firstValue(a, "datum") || 0))[0] || null;
+}
+
+async function haalOpgeslagenReactieOp(createdReaction, contactaanvraagId) {
+    const createdId = idOfReactie(createdReaction);
+    if (createdId) return reactiesApi.ophalen(createdId);
+
+    const allReactions = await reactiesApi.lijst();
+    if (!Array.isArray(allReactions)) {
+        throw new Error("De API retourneert geen lijst met contactreacties.");
+    }
+
+    const latest = getLatestReaction(
+        allReactions,
+        contactaanvraagId,
+        MEDEWERKERSACCOUNT_ID
+    );
+
+    if (!latest) {
+        throw new Error("De opgeslagen contactreactie kon niet worden teruggevonden.");
+    }
+
+    const latestId = idOfReactie(latest);
+    return latestId ? reactiesApi.ophalen(latestId) : latest;
+}
+
+async function verstuurContactreactieEmail(contactreactie, contactaanvraag) {
+    if (!window.emailjs) throw new Error("EmailJS is niet geladen.");
+
+    const medewerkersaccountId = Number(
+        firstValue(contactreactie, "medewerkersaccountId")
+    );
+
+    if (!medewerkersaccountId) {
+        throw new Error("Het medewerkersaccount-ID ontbreekt bij de reactie.");
+    }
+
+    const medewerkersaccount = await medewerkersaccountsApi.ophalen(medewerkersaccountId);
+    const accountId = Number(firstValue(medewerkersaccount, "accountId"));
+
+    if (!accountId) {
+        throw new Error("Het account-ID van de medewerker ontbreekt.");
+    }
+
+    const account = await accountsApi.ophalen(accountId);
+    const emailadres = String(firstValue(
+        contactaanvraag,
+        "emailadres",
+        "Emailadres",
+        "email",
+        "Email"
+    )).trim();
+
+    if (!emailadres || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailadres)) {
+        throw new Error(`Ongeldig e-mailadres: ${emailadres || "(leeg)"}`);
+    }
+
+    const naam = String(firstValue(
+        contactaanvraag,
+        "naamPersoon",
+        "NaamPersoon",
+        "naam",
+        "Naam"
+    ) || "daar").trim();
+
+    const vraag = String(firstValue(
+        contactaanvraag,
+        "bericht",
+        "Bericht",
+        "vraag",
+        "Vraag"
+    )).trim();
+
+    const reactie = String(firstValue(
+        contactreactie,
+        "inhoud",
+        "Inhoud",
+        "bericht",
+        "Bericht"
+    )).trim();
+
+    const medewerkerNaam = [
+        firstValue(account, "voornaam", "Voornaam"),
+        firstValue(account, "achternaam", "Achternaam")
+    ].filter(Boolean).join(" ") || "de communicatiebeheerder";
+
+    const templateParams = {
+        naam,
+        vraag,
+        medewerker_naam: medewerkerNaam,
+        reactie,
+        datum: formatDate(firstValue(contactreactie, "datum", "Datum")),
+        emailadres,
+        to_email: emailadres
+    };
+
+    console.log("EmailJS request:", JSON.stringify({
+        serviceId: EMAILJS_SERVICE_ID,
+        templateId: EMAILJS_TEMPLATE_ID,
+        params: templateParams
+    }, null, 2));
+
+    try {
+        const result = await window.emailjs.send(
+            EMAILJS_SERVICE_ID,
+            EMAILJS_TEMPLATE_ID,
+            templateParams
+        );
+        console.log("EmailJS succesvol:", result);
+        return result;
+    } catch (error) {
+        console.error("EmailJS status:", error?.status);
+        console.error("EmailJS response:", error?.text);
+        console.error("EmailJS message:", error?.message);
+        console.error("EmailJS volledige fout:", error);
+        throw new Error(
+            error?.text || error?.message || String(error) ||
+            "EmailJS kon de e-mail niet verzenden."
+        );
+    }
+}
+
+async function slaReactieOpEnVerstuurEmail(contactaanvraagId, inhoud) {
+    const createdReaction = await reactiesApi.aanmaken({
+        contactaanvraagId,
+        medewerkersaccountId: MEDEWERKERSACCOUNT_ID,
+        inhoud
+    });
+
+    const contactreactie = await haalOpgeslagenReactieOp(createdReaction, contactaanvraagId);
+    const contactaanvraag = await aanvragenApi.ophalen(contactaanvraagId);
+    await verstuurContactreactieEmail(contactreactie, contactaanvraag);
+    return contactreactie;
+}
+
+function render() {
+    if (!list) return;
+
+    list.innerHTML = aanvragen.length
+        ? aanvragen.map(aanvraag => {
+            const id = idOfAanvraag(aanvraag);
+            return `<button type="button" class="thread${id === selectedId ? " selected" : ""}" data-id="${id}">
+                <b>${escapeHtml(firstValue(aanvraag, "onderwerp") || "Contactaanvraag")}</b><br>
+                ${escapeHtml(firstValue(aanvraag, "naamPersoon", "emailadres") || `Aanvraag ${id}`)}
+                · ${escapeHtml(firstValue(aanvraag, "status") || "Nieuw")}
+            </button>`;
+        }).join("")
+        : '<p class="threads">Geen contactaanvragen gevonden.</p>';
+
+    renderChat();
+}
+
+function renderChat() {
+    if (!chat) return;
+    const aanvraag = aanvragen.find(item => idOfAanvraag(item) === selectedId);
+
+    if (!aanvraag) {
+        chat.textContent = "Selecteer een contactaanvraag.";
+        return;
+    }
+
+    const heeftReactie = reacties.length > 0 || verzondenChats.has(selectedId);
+    const statusOpties = ["Nieuw", "In behandeling", "Beantwoord", "Gesloten"];
+
+    chat.innerHTML = `<div class="chat">
+        <div class="chat-header">
+            <div class="chat-details">
+                <h2>${escapeHtml(firstValue(aanvraag, "onderwerp") || "Contactaanvraag")}</h2>
+                <p><b>${escapeHtml(firstValue(aanvraag, "naamPersoon") || "Afzender onbekend")}</b>
+                    · ${escapeHtml(firstValue(aanvraag, "emailadres") || "Geen e-mailadres")}</p>
+            </div>
+            <div class="chat-actions">
+                <label for="request-status">Status</label>
+                <select id="request-status" class="input">
+                    ${statusOpties.map(status => `<option value="${escapeHtml(status)}" ${firstValue(aanvraag, "status") === status ? "selected" : ""}>${escapeHtml(status)}</option>`).join("")}
+                </select>
+                <button type="button" id="delete-request">Aanvraag verwijderen</button>
+            </div>
+        </div>
+        <div class="chat-messages">
+            <div class="chat-message incoming-message">
+                ${escapeHtml(firstValue(aanvraag, "bericht") || "")}
+            </div>
+
+            <div id="replyHistory">
+                ${reacties.map(reaction => `
+                    <div class="chat-message outgoing-message">
+                        <p>${escapeHtml(
+                            firstValue(reaction, "inhoud", "bericht") || ""
+                        )}</p>
+
+                        <div class="chat-message-meta">
+                            <small>
+                                ${escapeHtml(
+                                    formatDate(firstValue(reaction, "datum"))
+                                )}
+                            </small>
+
+                            <button
+                                type="button"
+                                data-remove-reply="${idOfReactie(reaction)}"
+                            >
+                                Verwijderen
+                            </button>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>
+
+            ${reactieFout
+                ? `<p role="alert">${escapeHtml(reactieFout)}</p>`
+                : ""
+            }
+        </div>
+        ${reactiesGeladen && !heeftReactie
+            ? `
+                <form id="reply-form" class="reply">
+                    <input
+                        id="reply-text"
+                        class="input"
+                        aria-label="Reactie"
+                        required
+                        placeholder="Typ een reactie..."
+                    >
+                    <button
+                        type="submit"
+                        class="reply-button"
+                        aria-label="Reactie verzenden"
+                        ${verzendenBezig.has(selectedId) ? "disabled" : ""}
+                    >
+                        ➤
+                    </button>
+                </form>
+            `
+            : heeftReactie
+                ? '<p class="reply">Er is al een bericht verstuurd in deze chat.</p>'
+                : ""
+        }
+    </div>`;
+
+    const messages = chat.querySelector(".chat-messages");
+    if (messages) messages.scrollTop = messages.scrollHeight;
 }
 
 async function loadReacties() {
@@ -62,70 +383,40 @@ async function loadReacties() {
     reactiesGeladen = false;
     reactieFout = "";
     if (selectedId === null) return;
+
     const id = selectedId;
     renderChat();
+
     try {
         const data = await reactiesApi.lijst();
-        if (!Array.isArray(data)) throw new Error("De API retourneert geen lijst met reacties.");
+        if (!Array.isArray(data)) throw new Error("De API retourneert geen lijst met contactreacties.");
         if (id !== selectedId) return;
-        reacties = data.filter((r) => Number(property(r, "contactaanvraagId")) === id);
+        reacties = data.filter(reaction => Number(firstValue(reaction, "contactaanvraagId")) === id);
         reactiesGeladen = true;
     } catch (error) {
         if (id !== selectedId) return;
         reactieFout = `Reacties laden mislukt: ${error.message}`;
     }
+
     renderChat();
 }
 
-function render() {
-    list.innerHTML = aanvragen.length ? aanvragen.map((a) => `
-        <button type="button" class="thread${idOf(a) === selectedId ? " selected" : ""}" data-id="${idOf(a)}">
-            <b>${escapeHtml(property(a, "onderwerp") || "Contactaanvraag")}</b><br>
-            ${escapeHtml(property(a, "naamPersoon") || property(a, "emailadres") || `Aanvraag ${idOf(a)}`)}
-            · ${escapeHtml(property(a, "status") || "Nieuw")}
-        </button>`).join("") : '<p class="threads">Geen contactaanvragen gevonden.</p>';
-    renderChat();
+async function reload() {
+    const data = await aanvragenApi.lijst();
+    if (!Array.isArray(data)) throw new Error("De API retourneert geen lijst met contactaanvragen.");
+
+    aanvragen = data;
+    if (!aanvragen.some(item => idOfAanvraag(item) === selectedId)) {
+        selectedId = aanvragen.length ? idOfAanvraag(aanvragen[0]) : null;
+    }
+
+    reacties = [];
+    reactiesGeladen = false;
+    render();
+    await loadReacties();
 }
 
-function renderChat() {
-    const aanvraag = aanvragen.find((a) => idOf(a) === selectedId);
-    if (!aanvraag) { chat.textContent = "Selecteer een contactaanvraag."; return; }
-    const heeftReactie = reacties.length > 0 || verzondenChats.has(selectedId);
-    chat.innerHTML = `<div class="chat">
-        <div class="chat-header">
-            <div class="chat-details">
-                <h2>${escapeHtml(property(aanvraag, "onderwerp") || "Contactaanvraag")}</h2>
-                <p><b>${escapeHtml(property(aanvraag, "naamPersoon") || "Afzender onbekend")}</b>
-                    · ${escapeHtml(property(aanvraag, "emailadres") || "Geen e-mailadres")}</p>
-            </div>
-            <div class="chat-actions">
-                <label for="request-status">Status</label>
-                <select id="request-status" class="input">${["Nieuw", "In behandeling", "Beantwoord", "Gesloten"].map((s) =>
-                    `<option ${property(aanvraag, "status") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
-                <button type="button" id="delete-request">Aanvraag verwijderen</button>
-            </div>
-        </div>
-        <div class="chat-messages">
-            <div class="message incoming">${escapeHtml(property(aanvraag, "bericht"))}</div>
-            <div id="replyHistory">${reacties.map((r) => `<div class="message outgoing">
-                <p>${escapeHtml(property(r, "bericht") ?? property(r, "inhoud"))}</p>
-                <div class="message-meta">
-                    <small>${escapeHtml(property(r, "datum") || "")}</small>
-                    <button type="button" data-remove-reply="${Number(property(r, "contactreactieId"))}">Verwijderen</button>
-                </div>
-            </div>`).join("")}</div>
-            ${reactieFout ? `<p role="alert">${escapeHtml(reactieFout)}</p>` : ""}
-        </div>
-        ${reactiesGeladen && !heeftReactie ? `<form id="reply-form" class="reply">
-            <input id="reply-text" class="input" aria-label="Reactie" required placeholder="Typ een reactie...">
-            <button type="submit" class="reply-button" aria-label="Reactie verzenden" ${verzendenBezig.has(selectedId) ? "disabled" : ""}>➤</button>
-        </form>` : heeftReactie ? '<p class="reply">Er is al een bericht verstuurd in deze chat.</p>' : ""}
-    </div>`;
-    const messages = chat.querySelector(".chat-messages");
-    messages.scrollTop = messages.scrollHeight;
-}
-
-list.addEventListener("click", (event) => {
+list?.addEventListener("click", event => {
     const button = event.target.closest("[data-id]");
     if (!button) return;
     selectedId = Number(button.dataset.id);
@@ -136,20 +427,27 @@ list.addEventListener("click", (event) => {
     loadReacties();
 });
 
-chat.addEventListener("change", async (event) => {
+chat?.addEventListener("change", async event => {
     if (event.target.id !== "request-status") return;
-    try { await aanvragenApi.statusWijzigen(selectedId, event.target.value); await reload(); }
-    catch (error) { alert(error.message); await reload(); }
+    try {
+        await aanvragenApi.statusWijzigen(selectedId, event.target.value);
+        await reload();
+    } catch (error) {
+        alert(error.message);
+        await reload();
+    }
 });
 
-chat.addEventListener("click", async (event) => {
+chat?.addEventListener("click", async event => {
     try {
         if (event.target.id === "delete-request") {
             if (!confirm("Deze aanvraag verwijderen? Dit kan alleen als er geen reacties zijn.")) return;
             await aanvragenApi.verwijderen(selectedId);
             verzondenChats.delete(selectedId);
             await reload();
+            return;
         }
+
         const button = event.target.closest("[data-remove-reply]");
         if (button && confirm("Deze reactie verwijderen?")) {
             const id = selectedId;
@@ -157,36 +455,43 @@ chat.addEventListener("click", async (event) => {
             verzondenChats.delete(id);
             await reload();
         }
-    } catch (error) { alert(error.message); }
-});
-
-chat.addEventListener("submit", async (event) => {
-    if (event.target.id !== "reply-form") return;
-    event.preventDefault();
-    const id = selectedId;
-    if (id === null || !reactiesGeladen || reacties.length || verzondenChats.has(id) || verzendenBezig.has(id)) return;
-    const medewerkersaccountId = 3; // Tijdelijk hardcoded; later weer uit de sessie ophalen.
-    const inhoud = event.target.querySelector("#reply-text").value.trim();
-    if (!inhoud) return;
-    verzendenBezig.add(id);
-    event.target.querySelector("button[type=submit]").disabled = true;
-    try {
-        await reactiesApi.aanmaken({ contactaanvraagId: id, medewerkersaccountId, inhoud });
-        verzondenChats.add(id);
-        if (selectedId === id) renderChat();
-        await reload();
     } catch (error) {
         alert(error.message);
+    }
+});
+
+chat?.addEventListener("submit", async event => {
+    if (event.target.id !== "reply-form") return;
+    event.preventDefault();
+
+    const id = selectedId;
+    if (id === null || !reactiesGeladen || reacties.length > 0 || verzondenChats.has(id) || verzendenBezig.has(id)) return;
+
+    const input = event.target.querySelector("#reply-text");
+    const submit = event.target.querySelector("button[type=submit]");
+    const inhoud = input?.value.trim();
+    if (!inhoud) return;
+
+    verzendenBezig.add(id);
+    if (submit) submit.disabled = true;
+
+    try {
+        await slaReactieOpEnVerstuurEmail(id, inhoud);
+        verzondenChats.add(id);
+        await reload();
+    } catch (error) {
+        console.error("Contactreactie verwerken mislukt:", error);
+        alert(`De reactie is niet verwerkt: ${error.message}`);
         if (selectedId === id) {
-            const button = chat.querySelector("#reply-form button[type=submit]");
-            if (button) button.disabled = false;
+            const currentSubmit = chat.querySelector("#reply-form button[type=submit]");
+            if (currentSubmit) currentSubmit.disabled = false;
         }
     } finally {
         verzendenBezig.delete(id);
     }
 });
 
-reload().catch((error) => {
-    list.innerHTML = `<p class="threads" role="alert">Contactaanvragen laden mislukt: ${escapeHtml(error.message)}</p>`;
-    chat.textContent = "Controleer de API-URL en de browserconsole.";
+reload().catch(error => {
+    if (list) list.innerHTML = `<p class="threads" role="alert">Contactaanvragen laden mislukt: ${escapeHtml(error.message)}</p>`;
+    if (chat) chat.textContent = "Controleer de API-URL en de browserconsole.";
 });
