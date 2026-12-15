@@ -1,5 +1,10 @@
-const apiBase = (window.AVOND4DAAGSE_API_BASE_URL || window.location.origin).replace(/\/$/, "");
+const apiBase = (window.AVOND4DAAGSE_API_BASE_URL || "").replace(/\/$/, "");
+
 async function maakContactaanvraag(aanvraag) {
+    if (!apiBase) {
+        throw new Error("API-adres ontbreekt. Stel window.AVOND4DAAGSE_API_BASE_URL in op de URL van je backend.");
+    }
+
     const response = await fetch(`${apiBase}/api/Contactaanvragen`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -28,8 +33,8 @@ form.addEventListener("submit", async (event) => {
     if (!form.reportValidity()) return;
 
     const aanvraag = {
-        naam: form.querySelector("#naam").value.trim(),
-        email: form.querySelector("#email").value.trim(),
+        naamPersoon: form.querySelector("#naam").value.trim(),
+        emailadres: form.querySelector("#email").value.trim(),
         onderwerp: form.querySelector("#onderwerp").value.trim(),
         bericht: form.querySelector("#bericht").value.trim()
     };

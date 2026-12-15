@@ -6,18 +6,22 @@
     <title>Contact | Avond4daagse Berkel en Rodenrijs en Bergschenhoek</title>
 
     <link rel="stylesheet" href="contactAfhandelingMedewerkers.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.15/default.css">
     <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
-
-    <script type="importmap">
-    {
-        "imports": {
-            "@talkjs/web-components": "https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.15",
-            "@talkjs/core": "https://cdn.jsdelivr.net/npm/@talkjs/core@1.13.0"
-        }
-    }
+    <style>
+        .talk-layout { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); min-height: 550px; }
+        #conversationList { border-right: 1px solid #ddd; overflow-y: auto; }
+        #conversationChatbox { min-width: 0; padding: 20px; overflow-y: auto; }
+        #conversationList .thread { display: block; width: 100%; padding: 16px; border: 0; border-bottom: 1px solid #ddd; text-align: left; cursor: pointer; background: #fff; }
+        #conversationList .thread.selected { background: #dce2bd; }
+        #conversationList .threads { padding: 16px; }
+        #conversationChatbox .message { padding: 12px; margin: 16px 0; background: #f2f5f8; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        #conversationChatbox .reply { display: flex; gap: 8px; margin-top: 24px; }
+        #conversationChatbox .reply .input { flex: 1; min-width: 0; }
+        @media (max-width: 650px) { .talk-layout { grid-template-columns: 1fr; } #conversationList { max-height: 240px; border-right: 0; border-bottom: 1px solid #ddd; } }
+    </style>
+    <script>
+        window.AVOND4DAAGSE_API_BASE_URL ||= "http://localhost:8080";
     </script>
-
     <script type="module" src="contactAfhandelingMedewerkers.js"></script>
 </head>
 <body>
@@ -35,9 +39,7 @@
             </div>
 
             <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html">
-                <span class="accountButton">
-                    <i class="fa-regular fa-user" aria-hidden="true"></i>
-                </span>
+                <span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
                 <strong>Account</strong>
             </a>
         </div>
@@ -64,19 +66,8 @@
     <main class="container">
         <section class="card contact">
             <div class="talk-layout">
-                <t-conversation-list
-                    id="conversationList"
-                    app-id="t8qqea2Z"
-                    user-id="medewerker-joy"
-                    selected-conversation-id="aanmelding-4-daagse">
-                </t-conversation-list>
-
-                <t-chatbox
-                    id="conversationChatbox"
-                    app-id="t8qqea2Z"
-                    user-id="medewerker-joy"
-                    conversation-id="aanmelding-4-daagse">
-                </t-chatbox>
+                <div id="conversationList" aria-label="Contactaanvragen"><p class="threads">Contactaanvragen laden...</p></div>
+                <div id="conversationChatbox" aria-live="polite">Selecteer een contactaanvraag.</div>
             </div>
         </section>
     </main>
