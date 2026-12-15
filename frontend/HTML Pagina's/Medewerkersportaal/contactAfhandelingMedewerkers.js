@@ -1,5 +1,5 @@
-
-const apiBase = (window.AVOND4DAAGSE_API_BASE_URL || window.location.origin).replace(/\/$/, "");
+const apiBase = window.AVOND4DAAGSE_API_BASE_URL?.replace(/\/$/, "");
+if (!apiBase) throw new Error("Stel AVOND4DAAGSE_API_BASE_URL in op de URL van de Avond4Daagse API.");
 async function request(path, options = {}) {
     const response = await fetch(`${apiBase}${path}`, {
         ...options,
