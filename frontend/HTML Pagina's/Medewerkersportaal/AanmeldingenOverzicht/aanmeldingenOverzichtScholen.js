@@ -88,41 +88,117 @@ function renderSchoolRequests(aanvragen) {
     });
 }
 
-const schoolsDataUrl = "./aanmeldingenScholen.json";
+function escapeHtml(value = "") {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
 
 async function loadSchools() {
     const container = document.querySelector("#schools");
 
-    if (!container) return;
+    if (!container) {
+        return;
+    }
 
     try {
-        const response = await fetch(schoolsDataUrl, {
-            cache: "no-store"
-        });
+        const [
+            schoolsResponse,
+            groupsResponse,
+            classesResponse,
+            childrenResponse
+        ] = await Promise.all([
+            fetch(`${API_BASE_URL}/Scholen`),
+            fetch(`${API_BASE_URL}/Groepen`),
+            fetch(`${API_BASE_URL}/Klassen`),
+            fetch(`${API_BASE_URL}/Kinderen`)
+        ]);
 
-        if (!response.ok) {
-            throw new Error("De schoolgegevens konden niet worden geladen.");
+        if (
+            !schoolsResponse.ok ||
+            !groupsResponse.ok ||
+            !classesResponse.ok ||
+            !childrenResponse.ok
+        ) {
+            throw new Error(
+                "De schoolgegevens konden niet uit de API worden geladen."
+            );
         }
 
-        const data = await response.json();
+        const schools = await schoolsResponse.json();
+        const groups = await groupsResponse.json();
+        const classes = await classesResponse.json();
+        const children = await childrenResponse.json();
+
+        const schoolsWithChildren = schools.map(school => {
+            const schoolGroups = groups.filter(
+                group => Number(group.schoolId) === Number(school.schoolId)
+            );
+
+            const schoolGroupIds = schoolGroups.map(
+                group => group.groepId
+            );
+
+            const schoolClasses = classes.filter(
+                klas => schoolGroupIds.includes(klas.groepId)
+            );
+
+            const schoolClassIds = schoolClasses.map(
+                klas => klas.klasId
+            );
+
+            const schoolChildren = children
+                .filter(child => schoolClassIds.includes(child.klasId))
+                .map(child => {
+                    const childClass = schoolClasses.find(
+                        klas => klas.klasId === child.klasId
+                    );
+
+                    const childGroup = schoolGroups.find(
+                        group => group.groepId === childClass?.groepId
+                    );
+
+                    return {
+                        naam: `${child.voornaam || ""} ${child.achternaam || ""}`.trim(),
+                        school: school.naamSchool,
+                        klas: childClass?.klasNaam || "—",
+                        groep: childGroup?.groepNaam || "—",
+                        afstand: "—",
+                        deelname: "—",
+                        opmerkingen: "—"
+                    };
+                });
+
+            return {
+                naam: school.naamSchool,
+                contactpersoon: "—",
+                email: "—",
+                telefoon: "—",
+                leerlingen: schoolChildren
+            };
+        });
 
         const intro = document.querySelector(".intro");
 
         if (intro) {
-            intro.textContent = data.subtitel || "";
+            intro.textContent =
+                "Overzicht van scholen, groepen, klassen en kinderen.";
         }
 
-        container.innerHTML = data.scholen
+        container.innerHTML = schoolsWithChildren
             .map(createSchoolCard)
             .join("");
     } catch (error) {
+        console.error(error);
+
         container.innerHTML = `
             <div class="error">
-                De schoolaanmeldingen konden niet worden geladen.
+                De schoolgegevens konden niet uit de backend worden geladen.
             </div>
         `;
-
-        console.error(error);
     }
 }
 
@@ -130,17 +206,17 @@ function createSchoolCard(school) {
     const rows = school.leerlingen
         .map(student => `
             <tr>
-                <td>${student.naam || "—"}</td>
-                <td>${school.naam || "—"}</td>
-                <td>${student.klas || "—"}</td>
-                <td>${student.groep || "—"}</td>
+                <td>${escapeHtml(student.naam)}</td>
+                <td>${escapeHtml(student.school)}</td>
+                <td>${escapeHtml(student.klas)}</td>
+                <td>${escapeHtml(student.groep)}</td>
                 <td>
                     <span class="badge">
-                        ${student.afstand || "—"}
+                        ${escapeHtml(student.afstand)}
                     </span>
                 </td>
-                <td>${student.deelname || "—"}</td>
-                <td>${student.opmerkingen || "—"}</td>
+                <td>${escapeHtml(student.deelname)}</td>
+                <td>${escapeHtml(student.opmerkingen)}</td>
             </tr>
         `)
         .join("");
@@ -149,21 +225,23 @@ function createSchoolCard(school) {
         <article class="school-card">
             <div class="school-heading">
                 <span class="school-icon">♧</span>
-                <h2>${school.naam}</h2>
+                <h2>${escapeHtml(school.naam)}</h2>
             </div>
 
             <div class="details">
                 <div>
                     Naam aangewezen contactpersoon:
-                    <strong>${school.contactpersoon || "—"}</strong>
+                    <strong>${escapeHtml(school.contactpersoon)}</strong>
                 </div>
+
                 <div>
                     Email:
-                    <strong>${school.email || "—"}</strong>
+                    <strong>${escapeHtml(school.email)}</strong>
                 </div>
+
                 <div>
                     Telefoonnummer:
-                    <strong>${school.telefoon || "—"}</strong>
+                    <strong>${escapeHtml(school.telefoon)}</strong>
                 </div>
             </div>
 
@@ -174,14 +252,24 @@ function createSchoolCard(school) {
                             <th>Naam kind</th>
                             <th>School</th>
                             <th>Klas</th>
-                            <th>Schooljaar</th>
+                            <th>Groep</th>
                             <th>Gekozen afstand</th>
                             <th>Deelname</th>
                             <th>Opmerkingen</th>
                         </tr>
                     </thead>
+
                     <tbody>
-                        ${rows}
+                        ${
+                            rows ||
+                            `
+                            <tr>
+                                <td colspan="7">
+                                    Geen kinderen gevonden.
+                                </td>
+                            </tr>
+                            `
+                        }
                     </tbody>
                 </table>
             </div>
@@ -193,12 +281,15 @@ async function loadSchoolRequests() {
     requestMessage.textContent = "Aanmeldingen laden...";
 
     try {
-        const response = await fetch(REQUESTS_URL, {
-            headers: {
-                Accept: "application/json"
-            },
-            cache: "no-store"
-        });
+        const response = await fetch(
+            `${API_BASE_URL}/SchoolaccountAanvragen/openstaand`,
+            {
+                headers: {
+                    Accept: "application/json"
+                },
+                cache: "no-store"
+            }
+        );
 
         if (!response.ok) {
             throw new Error(
@@ -208,13 +299,11 @@ async function loadSchoolRequests() {
 
         const aanvragen = await response.json();
 
-        const openstaand = aanvragen.filter(aanvraag =>
-            String(aanvraag.status).toLowerCase() === "in behandeling"
-        );
-
-        renderSchoolRequests(openstaand);
+        renderSchoolRequests(aanvragen);
         requestMessage.textContent = "";
     } catch (error) {
+        console.error(error);
+
         requestMessage.textContent = error.message;
         requestBody.replaceChildren();
     }

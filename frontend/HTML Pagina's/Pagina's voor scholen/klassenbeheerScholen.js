@@ -1,6 +1,10 @@
-const classesElement = document.querySelector('#classes');
-const enrollmentStorageKey = 'avond4daagse-aangemelde-leerlingen';
+const classesElement = document.querySelector("#classes");
+
+const API_BASE_URL = "http://localhost:8080/api";
+const INSCHRIJVINGEN_URL = `${API_BASE_URL}/Inschrijvingen`;
+
 let classes = [];
+let inschrijvingen = [];
 
 const schoolId = Number(
     sessionStorage.getItem("schoolId")
@@ -32,37 +36,43 @@ function prepareClasses() {
     });
 }
 
-function saveEnrollmentState() {
-    const state = {};
-    classes.forEach((group) => group.leerlingen.forEach((student) => {
-        state[student.id] = {
-            aangemeld: Boolean(student.aangemeld),
-            afstand: student.afstand || 'n.v.t.',
-            eerdereDeelname: student.eerdereDeelname || 'n.v.t.',
-            opmerkingen: student.opmerkingen || 'n.v.t.'
-        };
-    }));
-    localStorage.setItem(enrollmentStorageKey, JSON.stringify(state));
-}
+async function loadEnrollments() {
+    const response = await fetch(INSCHRIJVINGEN_URL, {
+        headers: {
+            Accept: "application/json"
+        },
+        cache: "no-store"
+    });
 
-function restoreEnrollmentState() {
-    try {
-        const state = JSON.parse(localStorage.getItem(enrollmentStorageKey) || '{}');
-        classes.forEach((group) => group.leerlingen.forEach((student) => {
-            const saved = state[student.id];
-            if (!saved) return;
-            if (typeof saved === 'boolean') {
-                student.aangemeld = saved;
+    if (!response.ok) {
+        throw new Error(
+            `De inschrijvingen konden niet worden geladen (${response.status}).`
+        );
+    }
+
+    inschrijvingen = await response.json();
+
+    classes.forEach(group => {
+        group.leerlingen.forEach(student => {
+            const enrollment = inschrijvingen.find(
+                item => Number(item.kindId) === Number(student.kindId)
+            );
+
+            if (!enrollment) {
                 return;
             }
-            student.aangemeld = Boolean(saved.aangemeld);
-            student.afstand = saved.afstand || 'n.v.t.';
-            student.eerdereDeelname = saved.eerdereDeelname || 'n.v.t.';
-            student.opmerkingen = saved.opmerkingen || 'n.v.t.';
-        }));
-    } catch (error) {
-        console.warn('De opgeslagen aanmeldgegevens konden niet worden geladen.', error);
-    }
+
+            student.aangemeld = true;
+            student.afstand =
+                enrollment.gekozenAfstand || "n.v.t.";
+            student.eerdereDeelname =
+                enrollment.deelnameNummer || "n.v.t.";
+            student.opmerkingen =
+                enrollment.opmerkingen || "n.v.t.";
+            student.inschrijvingId =
+                enrollment.inschrijvingId;
+        });
+    });
 }
 
 function findGroup(card) {
@@ -713,7 +723,7 @@ async function loadClasses() {
             });
 
         prepareClasses();
-        restoreEnrollmentState();
+        await loadEnrollments();
         renderClasses();
     } catch (error) {
         console.error(error);
