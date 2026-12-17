@@ -1,9 +1,13 @@
 using Avond4Daagse.Models;
+using Avond4Daagse.Models.AuthIdentity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Avond4Daagse.Data;
 
-public class Avond4DaagseDbContext : DbContext
+public class Avond4DaagseDbContext
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>
 {
     public Avond4DaagseDbContext(
         DbContextOptions<Avond4DaagseDbContext> options)

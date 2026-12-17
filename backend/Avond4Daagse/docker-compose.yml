@@ -1,8 +1,7 @@
 services:
   postgres:
-    image: postgres:16
+    image: postgres:17
     container_name: avond4daagse-postgres
-    restart: unless-stopped
     environment:
       POSTGRES_DB: avond4daagse
       POSTGRES_USER: postgres
@@ -10,21 +9,30 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - avond4daagse_postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d avond4daagse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   api:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: avond4daagse-api
-    restart: unless-stopped
-    depends_on:
-      - postgres
+    ports:
+      - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=avond4daagse;Username=postgres;Password=${POSTGRES_PASSWORD}"
-    ports:
-      - "8080:8080"
+      AdminSeed__Email: "${ADMIN_EMAIL}"
+      AdminSeed__Password: "${ADMIN_PASSWORD}"
+      AdminSeed__Voornaam: "${ADMIN_VOORNAAM}"
+      AdminSeed__Achternaam: "${ADMIN_ACHTERNAAM}"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
-  avond4daagse_postgres_data:
+  postgres_data:
