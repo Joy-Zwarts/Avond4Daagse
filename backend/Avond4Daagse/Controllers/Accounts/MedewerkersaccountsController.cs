@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,29 +13,69 @@ public class MedewerkersaccountsController : ControllerBase
 {
     private readonly Avond4DaagseDbContext _context;
 
-    public MedewerkersaccountsController(Avond4DaagseDbContext context)
+    public MedewerkersaccountsController(
+        Avond4DaagseDbContext context)
     {
         _context = context;
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.MedewerkersaccountsBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var medewerkersaccounts = await _context.Medewerkersaccounts
-            .Include(m => m.Account)
             .AsNoTracking()
+            .Select(m => new
+            {
+                m.AccountId,
+                m.Personeelsnummer,
+                m.Profielfoto,
+                Account = m.Account == null
+                    ? null
+                    : new
+                    {
+                        m.Account.AccountId,
+                        m.Account.IdentityUserId,
+                        m.Account.Voornaam,
+                        m.Account.Achternaam,
+                        m.Account.Emailadres,
+                        m.Account.Telefoonnummer,
+                        m.Account.Geboortedatum,
+                        m.Account.Actief
+                    }
+            })
             .ToListAsync();
 
         return Ok(medewerkersaccounts);
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.MedewerkersaccountsBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var medewerkersaccount = await _context.Medewerkersaccounts
-            .Include(m => m.Account)
             .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.AccountId == id);
+            .Where(m => m.AccountId == id)
+            .Select(m => new
+            {
+                m.AccountId,
+                m.Personeelsnummer,
+                m.Profielfoto,
+                Account = m.Account == null
+                    ? null
+                    : new
+                    {
+                        m.Account.AccountId,
+                        m.Account.IdentityUserId,
+                        m.Account.Voornaam,
+                        m.Account.Achternaam,
+                        m.Account.Emailadres,
+                        m.Account.Telefoonnummer,
+                        m.Account.Geboortedatum,
+                        m.Account.Actief
+                    }
+            })
+            .FirstOrDefaultAsync();
 
         if (medewerkersaccount is null)
         {
@@ -44,15 +86,24 @@ public class MedewerkersaccountsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.MedewerkersaccountsBeheren)]
     public async Task<IActionResult> Create(
         [FromBody] Medewerkersaccount medewerkersaccount)
     {
-        var accountBestaat = await _context.Accounts
-            .AnyAsync(a => a.AccountId == medewerkersaccount.AccountId);
+        var account = await _context.Accounts
+            .Include(a => a.IdentityUser)
+            .FirstOrDefaultAsync(a =>
+                a.AccountId == medewerkersaccount.AccountId);
 
-        if (!accountBestaat)
+        if (account is null)
         {
             return BadRequest("Het gekoppelde account bestaat niet.");
+        }
+
+        if (account.IdentityUser is null)
+        {
+            return BadRequest(
+                "Het account heeft geen gekoppelde Identity-gebruiker.");
         }
 
         var accountIsAlMedewerker = await _context.Medewerkersaccounts
@@ -74,9 +125,13 @@ public class MedewerkersaccountsController : ControllerBase
                 "Dit personeelsnummer is al in gebruik.");
         }
 
+        medewerkersaccount.AccountId = account.AccountId;
+
         _context.Medewerkersaccounts.Add(medewerkersaccount);
         await _context.SaveChangesAsync();
 
+        // Er wordt bewust geen Identity-rol automatisch toegevoegd.
+        // Rollen worden apart beheerd via MedewerkersaccountRollenController.
         return CreatedAtAction(
             nameof(GetById),
             new { id = medewerkersaccount.AccountId },
@@ -84,6 +139,7 @@ public class MedewerkersaccountsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.MedewerkersaccountsBeheren)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Medewerkersaccount updatedMedewerkersaccount)
@@ -120,10 +176,11 @@ public class MedewerkersaccountsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.MedewerkersaccountsBeheren)]
     public async Task<IActionResult> Delete(int id)
     {
         var medewerkersaccount = await _context.Medewerkersaccounts
-            .FindAsync(id);
+            .FirstOrDefaultAsync(m => m.AccountId == id);
 
         if (medewerkersaccount is null)
         {

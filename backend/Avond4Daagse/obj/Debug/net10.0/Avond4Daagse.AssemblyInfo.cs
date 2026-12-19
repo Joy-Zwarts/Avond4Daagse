@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bdd2715a80a7c5b036a0ece2e5bd7c6806b3de76")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+27a4cbb87d000fe8cfa93cedc19adbc2dfa7c7bd")]
 [assembly: System.Reflection.AssemblyProductAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Avond4Daagse")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

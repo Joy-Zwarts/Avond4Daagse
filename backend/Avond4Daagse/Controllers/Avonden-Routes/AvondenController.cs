@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +23,8 @@ public class AvondenController : ControllerBase
     {
         var avonden = await _context.Avonden
             .AsNoTracking()
+            .OrderBy(a => a.Avond4DaagseId)
+            .ThenBy(a => a.Avondnummer)
             .ToListAsync();
 
         return Ok(avonden);
@@ -42,19 +46,24 @@ public class AvondenController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Avond avond)
+    [Authorize(Policy = Permissions.AvondenAanpassen)]
+    public async Task<IActionResult> Create(
+        [FromBody] Avond avond)
     {
         if (avond.Eindtijd <= avond.Starttijd)
         {
-            return BadRequest("De eindtijd moet later zijn dan de starttijd.");
+            return BadRequest(
+                "De eindtijd moet later zijn dan de starttijd.");
         }
 
         var evenementBestaat = await _context.Avond4Daagses
-            .AnyAsync(a => a.Avond4DaagseId == avond.Avond4DaagseId);
+            .AnyAsync(a =>
+                a.Avond4DaagseId == avond.Avond4DaagseId);
 
         if (!evenementBestaat)
         {
-            return BadRequest("De opgegeven Avond4Daagse bestaat niet.");
+            return BadRequest(
+                "De opgegeven Avond4Daagse bestaat niet.");
         }
 
         var avondnummerBestaat = await _context.Avonden
@@ -64,7 +73,8 @@ public class AvondenController : ControllerBase
 
         if (avondnummerBestaat)
         {
-            return Conflict("Dit avondnummer bestaat al binnen deze Avond4Daagse.");
+            return Conflict(
+                "Dit avondnummer bestaat al binnen deze Avond4Daagse.");
         }
 
         _context.Avonden.Add(avond);
@@ -77,6 +87,7 @@ public class AvondenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.AvondenAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Avond updatedAvond)
@@ -91,15 +102,18 @@ public class AvondenController : ControllerBase
 
         if (updatedAvond.Eindtijd <= updatedAvond.Starttijd)
         {
-            return BadRequest("De eindtijd moet later zijn dan de starttijd.");
+            return BadRequest(
+                "De eindtijd moet later zijn dan de starttijd.");
         }
 
         var evenementBestaat = await _context.Avond4Daagses
-            .AnyAsync(a => a.Avond4DaagseId == updatedAvond.Avond4DaagseId);
+            .AnyAsync(a =>
+                a.Avond4DaagseId == updatedAvond.Avond4DaagseId);
 
         if (!evenementBestaat)
         {
-            return BadRequest("De opgegeven Avond4Daagse bestaat niet.");
+            return BadRequest(
+                "De opgegeven Avond4Daagse bestaat niet.");
         }
 
         var avondnummerBestaat = await _context.Avonden
@@ -110,7 +124,8 @@ public class AvondenController : ControllerBase
 
         if (avondnummerBestaat)
         {
-            return Conflict("Dit avondnummer bestaat al binnen deze Avond4Daagse.");
+            return Conflict(
+                "Dit avondnummer bestaat al binnen deze Avond4Daagse.");
         }
 
         avond.Avond4DaagseId = updatedAvond.Avond4DaagseId;
@@ -125,6 +140,7 @@ public class AvondenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.AvondenAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var avond = await _context.Avonden
@@ -133,6 +149,15 @@ public class AvondenController : ControllerBase
         if (avond is null)
         {
             return NotFound("De avond bestaat niet.");
+        }
+
+        var heeftRoutes = await _context.AvondRoutes
+            .AnyAsync(ar => ar.AvondId == id);
+
+        if (heeftRoutes)
+        {
+            return Conflict(
+                "Deze avond kan niet worden verwijderd omdat er routes aan gekoppeld zijn.");
         }
 
         _context.Avonden.Remove(avond);

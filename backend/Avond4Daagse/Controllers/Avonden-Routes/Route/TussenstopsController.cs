@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,7 +66,9 @@ public class TussenstopsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Tussenstop tussenstop)
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> Create(
+        [FromBody] Tussenstop tussenstop)
     {
         var routeBestaat = await _context.Routes
             .AnyAsync(r => r.RouteId == tussenstop.RouteId);
@@ -100,6 +104,7 @@ public class TussenstopsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Tussenstop updatedTussenstop)
@@ -147,6 +152,7 @@ public class TussenstopsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var tussenstop = await _context.Tussenstops

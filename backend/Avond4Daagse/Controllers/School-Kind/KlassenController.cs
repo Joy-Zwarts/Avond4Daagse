@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,17 +19,21 @@ public class KlassenController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.klassenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var klassen = await _context.Klassen
             .Include(k => k.Kinderen)
             .AsNoTracking()
+            .OrderBy(k => k.GroepId)
+            .ThenBy(k => k.KlasNaam)
             .ToListAsync();
 
         return Ok(klassen);
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.klassenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var klas = await _context.Klassen
@@ -44,8 +50,19 @@ public class KlassenController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.klassenAanpassen)]
     public async Task<IActionResult> Create([FromBody] Klas klas)
     {
+        if (klas.GroepId <= 0)
+        {
+            return BadRequest("GroepId moet groter zijn dan 0.");
+        }
+
+        if (string.IsNullOrWhiteSpace(klas.KlasNaam))
+        {
+            return BadRequest("De naam van de klas is verplicht.");
+        }
+
         var groepBestaat = await _context.Groepen
             .AnyAsync(g => g.GroepId == klas.GroepId);
 
@@ -53,6 +70,9 @@ public class KlassenController : ControllerBase
         {
             return BadRequest("De opgegeven groep bestaat niet.");
         }
+
+        klas.KlasId = 0;
+        klas.KlasNaam = klas.KlasNaam.Trim();
 
         var bestaatAl = await _context.Klassen
             .AnyAsync(k =>
@@ -74,15 +94,27 @@ public class KlassenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.klassenAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Klas updatedKlas)
     {
-        var klas = await _context.Klassen.FindAsync(id);
+        var klas = await _context.Klassen
+            .FindAsync(id);
 
         if (klas is null)
         {
             return NotFound("De klas bestaat niet.");
+        }
+
+        if (updatedKlas.GroepId <= 0)
+        {
+            return BadRequest("GroepId moet groter zijn dan 0.");
+        }
+
+        if (string.IsNullOrWhiteSpace(updatedKlas.KlasNaam))
+        {
+            return BadRequest("De naam van de klas is verplicht.");
         }
 
         var groepBestaat = await _context.Groepen
@@ -93,11 +125,13 @@ public class KlassenController : ControllerBase
             return BadRequest("De opgegeven groep bestaat niet.");
         }
 
+        var klasNaam = updatedKlas.KlasNaam.Trim();
+
         var bestaatAl = await _context.Klassen
             .AnyAsync(k =>
                 k.KlasId != id &&
                 k.GroepId == updatedKlas.GroepId &&
-                k.KlasNaam == updatedKlas.KlasNaam);
+                k.KlasNaam == klasNaam);
 
         if (bestaatAl)
         {
@@ -105,7 +139,7 @@ public class KlassenController : ControllerBase
         }
 
         klas.GroepId = updatedKlas.GroepId;
-        klas.KlasNaam = updatedKlas.KlasNaam;
+        klas.KlasNaam = klasNaam;
 
         await _context.SaveChangesAsync();
 
@@ -113,6 +147,7 @@ public class KlassenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.klassenAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var klas = await _context.Klassen

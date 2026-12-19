@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Avond4Daagse.Authorization;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Avond4Daagse.Controllers;
 

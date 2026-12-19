@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,12 +13,14 @@ public class NieuwsberichtenController : ControllerBase
 {
     private readonly Avond4DaagseDbContext _context;
 
-    public NieuwsberichtenController(Avond4DaagseDbContext context)
+    public NieuwsberichtenController(
+        Avond4DaagseDbContext context)
     {
         _context = context;
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAll()
     {
         var nieuwsberichten = await _context.Nieuwsberichten
@@ -28,6 +32,7 @@ public class NieuwsberichtenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetById(int id)
     {
         var nieuwsbericht = await _context.Nieuwsberichten
@@ -37,13 +42,15 @@ public class NieuwsberichtenController : ControllerBase
 
         if (nieuwsbericht is null)
         {
-            return NotFound("Het nieuwsbericht bestaat niet.");
+            return NotFound(
+                "Het nieuwsbericht bestaat niet.");
         }
 
         return Ok(nieuwsbericht);
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.nieuwsberichtenAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] Nieuwsbericht nieuwsbericht)
     {
@@ -57,7 +64,27 @@ public class NieuwsberichtenController : ControllerBase
                 "Het schrijvende medewerkersaccount bestaat niet.");
         }
 
-        nieuwsbericht.PublicatieDatum = DateTime.UtcNow;
+        if (string.IsNullOrWhiteSpace(nieuwsbericht.NieuwsTitel))
+        {
+            return BadRequest(
+                "De titel van het nieuwsbericht is verplicht.");
+        }
+
+        if (string.IsNullOrWhiteSpace(nieuwsbericht.Inhoud))
+        {
+            return BadRequest(
+                "De inhoud van het nieuwsbericht is verplicht.");
+        }
+
+        nieuwsbericht.NieuwsberichtId = 0;
+        nieuwsbericht.NieuwsTitel =
+            nieuwsbericht.NieuwsTitel.Trim();
+
+        nieuwsbericht.Inhoud =
+            nieuwsbericht.Inhoud.Trim();
+
+        nieuwsbericht.PublicatieDatum =
+            DateTime.UtcNow;
 
         _context.Nieuwsberichten.Add(nieuwsbericht);
         await _context.SaveChangesAsync();
@@ -69,6 +96,7 @@ public class NieuwsberichtenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.nieuwsberichtenAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Nieuwsbericht updatedNieuwsbericht)
@@ -78,12 +106,14 @@ public class NieuwsberichtenController : ControllerBase
 
         if (nieuwsbericht is null)
         {
-            return NotFound("Het nieuwsbericht bestaat niet.");
+            return NotFound(
+                "Het nieuwsbericht bestaat niet.");
         }
 
         var medewerkerBestaat = await _context.Medewerkersaccounts
             .AnyAsync(m =>
-                m.AccountId == updatedNieuwsbericht.MedewerkersaccountId);
+                m.AccountId ==
+                updatedNieuwsbericht.MedewerkersaccountId);
 
         if (!medewerkerBestaat)
         {
@@ -91,11 +121,25 @@ public class NieuwsberichtenController : ControllerBase
                 "Het schrijvende medewerkersaccount bestaat niet.");
         }
 
+        if (string.IsNullOrWhiteSpace(
+                updatedNieuwsbericht.NieuwsTitel))
+        {
+            return BadRequest(
+                "De titel van het nieuwsbericht is verplicht.");
+        }
+
+        if (string.IsNullOrWhiteSpace(
+                updatedNieuwsbericht.Inhoud))
+        {
+            return BadRequest(
+                "De inhoud van het nieuwsbericht is verplicht.");
+        }
+
         nieuwsbericht.MedewerkersaccountId =
             updatedNieuwsbericht.MedewerkersaccountId;
 
         nieuwsbericht.NieuwsTitel =
-            updatedNieuwsbericht.NieuwsTitel;
+            updatedNieuwsbericht.NieuwsTitel.Trim();
 
         nieuwsbericht.Beschrijving =
             updatedNieuwsbericht.Beschrijving;
@@ -104,7 +148,7 @@ public class NieuwsberichtenController : ControllerBase
             updatedNieuwsbericht.ThumbnailImage;
 
         nieuwsbericht.Inhoud =
-            updatedNieuwsbericht.Inhoud;
+            updatedNieuwsbericht.Inhoud.Trim();
 
         nieuwsbericht.NieuwsbriefUpdate =
             updatedNieuwsbericht.NieuwsbriefUpdate;
@@ -115,6 +159,7 @@ public class NieuwsberichtenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.nieuwsberichtenAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var nieuwsbericht = await _context.Nieuwsberichten
@@ -122,7 +167,8 @@ public class NieuwsberichtenController : ControllerBase
 
         if (nieuwsbericht is null)
         {
-            return NotFound("Het nieuwsbericht bestaat niet.");
+            return NotFound(
+                "Het nieuwsbericht bestaat niet.");
         }
 
         _context.Nieuwsberichten.Remove(nieuwsbericht);

@@ -369,6 +369,17 @@ public class Avond4DaagseDbContext
             .WithMany()
             .HasForeignKey(sa => sa.MedewerkersaccountId)
             .IsRequired();
+
+        modelBuilder.Entity<Account>()
+            .HasOne(a => a.IdentityUser)
+            .WithOne()
+            .HasForeignKey<Account>(a => a.IdentityUserId)
+            .IsRequired(false);
+
+        modelBuilder.Entity<Account>()
+            .HasIndex(a => a.IdentityUserId)
+            .IsUnique();
+
     }
 }
 

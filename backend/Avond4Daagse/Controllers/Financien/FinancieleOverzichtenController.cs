@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,7 @@ public class FinancieleOverzichtenController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.FinancieleOverzichtenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var overzichten = await _context.FinancieleOverzichten
@@ -31,6 +34,7 @@ public class FinancieleOverzichtenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.FinancieleOverzichtenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var overzicht = await _context.FinancieleOverzichten
@@ -42,16 +46,19 @@ public class FinancieleOverzichtenController : ControllerBase
 
         if (overzicht is null)
         {
-            return NotFound("Het financiële overzicht bestaat niet.");
+            return NotFound(
+                "Het financiële overzicht bestaat niet.");
         }
 
         return Ok(overzicht);
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.FinancieleOverzichtenAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] FinancieelOverzicht overzicht)
     {
+        overzicht.OverzichtId = 0;
         overzicht.LaatsteBijwerking = DateTime.UtcNow;
 
         _context.FinancieleOverzichten.Add(overzicht);
@@ -64,6 +71,7 @@ public class FinancieleOverzichtenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.FinancieleOverzichtenAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] FinancieelOverzicht updatedOverzicht)
@@ -73,7 +81,8 @@ public class FinancieleOverzichtenController : ControllerBase
 
         if (overzicht is null)
         {
-            return NotFound("Het financiële overzicht bestaat niet.");
+            return NotFound(
+                "Het financiële overzicht bestaat niet.");
         }
 
         overzicht.HuidigSaldo = updatedOverzicht.HuidigSaldo;
@@ -85,6 +94,7 @@ public class FinancieleOverzichtenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.FinancieleOverzichtenAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var overzicht = await _context.FinancieleOverzichten
@@ -92,7 +102,8 @@ public class FinancieleOverzichtenController : ControllerBase
 
         if (overzicht is null)
         {
-            return NotFound("Het financiële overzicht bestaat niet.");
+            return NotFound(
+                "Het financiële overzicht bestaat niet.");
         }
 
         var heeftFacturen = await _context.Facturen
@@ -101,10 +112,15 @@ public class FinancieleOverzichtenController : ControllerBase
         var heeftTransacties = await _context.FinancieleTransacties
             .AnyAsync(t => t.OverzichtId == id);
 
-        if (heeftFacturen || heeftTransacties)
+        var heeftSaldoHistorie = await _context.SaldoHistorie
+            .AnyAsync(s => s.OverzichtId == id);
+
+        if (heeftFacturen ||
+            heeftTransacties ||
+            heeftSaldoHistorie)
         {
             return Conflict(
-                "Dit financiële overzicht kan niet worden verwijderd zolang er facturen of transacties aan gekoppeld zijn.");
+                "Dit financiële overzicht kan niet worden verwijderd zolang er facturen, transacties of saldohistorie aan gekoppeld zijn.");
         }
 
         _context.FinancieleOverzichten.Remove(overzicht);

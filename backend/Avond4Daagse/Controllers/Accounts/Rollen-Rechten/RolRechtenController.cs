@@ -2,10 +2,15 @@ using Avond4Daagse.Data;
 using Avond4Daagse.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Avond4Daagse.Authorization;
+using Avond4Daagse.Models.AuthIdentity;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace Avond4Daagse.Controllers;
 
 [ApiController]
+[Authorize(Policy = Permissions.RollenEnRechtenBeheren)]
 [Route("api/Rollen/{rolId:int}/rechten")]
 public class RolRechtenController : ControllerBase
 {

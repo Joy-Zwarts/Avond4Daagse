@@ -41,8 +41,17 @@ namespace Avond4Daagse.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateOnly>("Geboortedatum")
+                    b.Property<DateOnly?>("Geboortedatum")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("IdentityUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MedewerkersaccountAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SchoolaccountAccountId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Telefoonnummer")
                         .IsRequired()
@@ -52,11 +61,14 @@ namespace Avond4Daagse.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("WachtwoordHash")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.HasKey("AccountId");
+
+                    b.HasIndex("IdentityUserId")
+                        .IsUnique();
+
+                    b.HasIndex("MedewerkersaccountAccountId");
+
+                    b.HasIndex("SchoolaccountAccountId");
 
                     b.ToTable("Accounts");
                 });
@@ -1314,6 +1326,27 @@ namespace Avond4Daagse.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.Account", b =>
+                {
+                    b.HasOne("Avond4Daagse.Models.AuthIdentity.User", "IdentityUser")
+                        .WithOne()
+                        .HasForeignKey("Avond4Daagse.Models.Account", "IdentityUserId");
+
+                    b.HasOne("Avond4Daagse.Models.Medewerkersaccount", "Medewerkersaccount")
+                        .WithMany()
+                        .HasForeignKey("MedewerkersaccountAccountId");
+
+                    b.HasOne("Avond4Daagse.Models.Schoolaccount", "Schoolaccount")
+                        .WithMany()
+                        .HasForeignKey("SchoolaccountAccountId");
+
+                    b.Navigation("IdentityUser");
+
+                    b.Navigation("Medewerkersaccount");
+
+                    b.Navigation("Schoolaccount");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.ActiviteitToewijzing", b =>

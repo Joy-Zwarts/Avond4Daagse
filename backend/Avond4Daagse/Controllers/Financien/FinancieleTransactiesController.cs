@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,10 +20,13 @@ public class FinancieleTransactiesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.financieleTransactiesBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var transacties = await _context.FinancieleTransacties
             .Include(t => t.Betaling)
+            .Include(t => t.Medewerkersaccount)
+                .ThenInclude(m => m!.Account)
             .AsNoTracking()
             .OrderByDescending(t => t.Datum)
             .ToListAsync();
@@ -30,56 +35,40 @@ public class FinancieleTransactiesController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.financieleTransactiesBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var transactie = await _context.FinancieleTransacties
             .Include(t => t.Betaling)
+            .Include(t => t.Medewerkersaccount)
+                .ThenInclude(m => m!.Account)
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.TransactieId == id);
 
         if (transactie is null)
         {
-            return NotFound("De financiële transactie bestaat niet.");
+            return NotFound(
+                "De financiële transactie bestaat niet.");
         }
 
         return Ok(transactie);
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.financieleTransactiesAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] FinancieleTransactie transactie)
     {
-        var overzichtBestaat = await _context.FinancieleOverzichten
-            .AnyAsync(o => o.OverzichtId == transactie.OverzichtId);
+        var validatieFout = await ValideerTransactieAsync(
+            transactie);
 
-        if (!overzichtBestaat)
+        if (validatieFout is not null)
         {
-            return BadRequest(
-                "Het financiële overzicht bestaat niet.");
-        }
-
-        var medewerkerBestaat = await _context.Medewerkersaccounts
-            .AnyAsync(m =>
-                m.AccountId == transactie.MedewerkersaccountId);
-
-        if (!medewerkerBestaat)
-        {
-            return BadRequest(
-                "Het medewerkersaccount bestaat niet.");
+            return BadRequest(validatieFout);
         }
 
         if (transactie.BetalingId.HasValue)
         {
-            var betalingBestaat = await _context.Betalingen
-                .AnyAsync(b =>
-                    b.BetalingId == transactie.BetalingId.Value);
-
-            if (!betalingBestaat)
-            {
-                return BadRequest(
-                    "De opgegeven betaling bestaat niet.");
-            }
-
             var betalingIsAlGekoppeld =
                 await _context.FinancieleTransacties
                     .AnyAsync(t =>
@@ -92,19 +81,7 @@ public class FinancieleTransactiesController : ControllerBase
             }
         }
 
-        if (transactie.Bedrag <= 0)
-        {
-            return BadRequest(
-                "Het bedrag moet groter zijn dan 0.");
-        }
-
-        if (transactie.TypeTransactie != "Inkomst" &&
-            transactie.TypeTransactie != "Uitgave")
-        {
-            return BadRequest(
-                "TypeTransactie moet Inkomst of Uitgave zijn.");
-        }
-
+        transactie.TransactieId = 0;
         transactie.Datum = DateTime.UtcNow;
 
         _context.FinancieleTransacties.Add(transactie);
@@ -117,6 +94,7 @@ public class FinancieleTransactiesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.financieleTransactiesAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] FinancieleTransactie updatedTransactie)
@@ -130,45 +108,48 @@ public class FinancieleTransactiesController : ControllerBase
                 "De financiële transactie bestaat niet.");
         }
 
-        var overzichtBestaat = await _context.FinancieleOverzichten
-            .AnyAsync(o =>
-                o.OverzichtId == updatedTransactie.OverzichtId);
+        var validatieFout = await ValideerTransactieAsync(
+            updatedTransactie);
 
-        if (!overzichtBestaat)
+        if (validatieFout is not null)
         {
-            return BadRequest(
-                "Het financiële overzicht bestaat niet.");
+            return BadRequest(validatieFout);
         }
 
-        var medewerkerBestaat = await _context.Medewerkersaccounts
-            .AnyAsync(m =>
-                m.AccountId == updatedTransactie.MedewerkersaccountId);
-
-        if (!medewerkerBestaat)
+        if (updatedTransactie.BetalingId.HasValue)
         {
-            return BadRequest(
-                "Het medewerkersaccount bestaat niet.");
+            var betalingIsAlGekoppeld =
+                await _context.FinancieleTransacties
+                    .AnyAsync(t =>
+                        t.TransactieId != id &&
+                        t.BetalingId ==
+                        updatedTransactie.BetalingId);
+
+            if (betalingIsAlGekoppeld)
+            {
+                return Conflict(
+                    "Deze betaling is al aan een andere financiële transactie gekoppeld.");
+            }
         }
 
-        if (updatedTransactie.Bedrag <= 0)
-        {
-            return BadRequest(
-                "Het bedrag moet groter zijn dan 0.");
-        }
+        transactie.OverzichtId =
+            updatedTransactie.OverzichtId;
 
-        if (updatedTransactie.TypeTransactie != "Inkomst" &&
-            updatedTransactie.TypeTransactie != "Uitgave")
-        {
-            return BadRequest(
-                "TypeTransactie moet Inkomst of Uitgave zijn.");
-        }
+        transactie.BetalingId =
+            updatedTransactie.BetalingId;
 
-        transactie.OverzichtId = updatedTransactie.OverzichtId;
-        transactie.BetalingId = updatedTransactie.BetalingId;
-        transactie.Omschrijving = updatedTransactie.Omschrijving;
-        transactie.Bedrag = updatedTransactie.Bedrag;
-        transactie.TypeTransactie = updatedTransactie.TypeTransactie;
-        transactie.Categorie = updatedTransactie.Categorie;
+        transactie.Omschrijving =
+            updatedTransactie.Omschrijving;
+
+        transactie.Bedrag =
+            updatedTransactie.Bedrag;
+
+        transactie.TypeTransactie =
+            updatedTransactie.TypeTransactie;
+
+        transactie.Categorie =
+            updatedTransactie.Categorie;
+
         transactie.MedewerkersaccountId =
             updatedTransactie.MedewerkersaccountId;
 
@@ -178,6 +159,7 @@ public class FinancieleTransactiesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.financieleTransactiesAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var transactie = await _context.FinancieleTransacties
@@ -193,5 +175,57 @@ public class FinancieleTransactiesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private async Task<string?> ValideerTransactieAsync(
+        FinancieleTransactie transactie)
+    {
+        var overzichtBestaat =
+            await _context.FinancieleOverzichten
+                .AnyAsync(o =>
+                    o.OverzichtId == transactie.OverzichtId);
+
+        if (!overzichtBestaat)
+        {
+            return "Het financiële overzicht bestaat niet.";
+        }
+
+        var medewerkerBestaat =
+            await _context.Medewerkersaccounts
+                .AnyAsync(m =>
+                    m.AccountId ==
+                    transactie.MedewerkersaccountId);
+
+        if (!medewerkerBestaat)
+        {
+            return "Het medewerkersaccount bestaat niet.";
+        }
+
+        if (transactie.BetalingId.HasValue)
+        {
+            var betalingBestaat =
+                await _context.Betalingen
+                    .AnyAsync(b =>
+                        b.BetalingId ==
+                        transactie.BetalingId.Value);
+
+            if (!betalingBestaat)
+            {
+                return "De opgegeven betaling bestaat niet.";
+            }
+        }
+
+        if (transactie.Bedrag <= 0)
+        {
+            return "Het bedrag moet groter zijn dan 0.";
+        }
+
+        if (transactie.TypeTransactie != "Inkomst" &&
+            transactie.TypeTransactie != "Uitgave")
+        {
+            return "TypeTransactie moet Inkomst of Uitgave zijn.";
+        }
+
+        return null;
     }
 }

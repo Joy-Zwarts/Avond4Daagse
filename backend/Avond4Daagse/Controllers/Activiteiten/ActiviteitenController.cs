@@ -1,5 +1,9 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Avond4Daagse.Models.AuthIdentity;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,25 +14,33 @@ namespace Avond4Daagse.Controllers;
 public class ActiviteitenController : ControllerBase
 {
     private readonly Avond4DaagseDbContext _context;
+    private readonly UserManager<User> _userManager;
 
-    public ActiviteitenController(Avond4DaagseDbContext context)
+    public ActiviteitenController(
+        Avond4DaagseDbContext context,
+        UserManager<User> userManager)
     {
         _context = context;
+        _userManager = userManager;
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.DraaiboekBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var activiteiten = await _context.Activiteiten
             .Include(a => a.Toewijzingen)
                 .ThenInclude(t => t.Medewerkersaccount)
             .AsNoTracking()
+            .OrderBy(a => a.Datum)
+            .ThenBy(a => a.Tijd)
             .ToListAsync();
 
         return Ok(activiteiten);
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.DraaiboekBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var activiteit = await _context.Activiteiten
@@ -46,9 +58,11 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] Activiteit activiteit)
+    [Authorize(Policy = Permissions.DraaiboekAanpassen)]
+    public async Task<IActionResult> Create([FromBody] Activiteit activiteit)
     {
+        activiteit.ActiviteitId = 0;
+
         _context.Activiteiten.Add(activiteit);
         await _context.SaveChangesAsync();
 
@@ -59,6 +73,7 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.DraaiboekControleren)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Activiteit updatedActiviteit)
@@ -82,10 +97,10 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.DraaiboekAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
-        var activiteit = await _context.Activiteiten
-            .FindAsync(id);
+        var activiteit = await _context.Activiteiten.FindAsync(id);
 
         if (activiteit is null)
         {
@@ -99,19 +114,33 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpGet("medewerker/{accountId:int}")]
+    [Authorize]
     public async Task<IActionResult> GetForMedewerker(int accountId)
     {
-        var medewerkerBestaat = await _context.Medewerkersaccounts
-            .AnyAsync(m => m.AccountId == accountId);
+        var medewerker = await _context.Medewerkersaccounts
+            .Include(m => m.Account)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.AccountId == accountId);
 
-        if (!medewerkerBestaat)
+        if (medewerker is null)
         {
             return NotFound("Het medewerkersaccount bestaat niet.");
         }
 
+        var magAlleSchemaBekijken = User.HasClaim(
+            "permission",
+            Permissions.DraaiboekControleren);
+
+        var isEigenSchema = await IsEigenAccountAsync(
+            medewerker.Account?.IdentityUserId);
+
+        if (!magAlleSchemaBekijken && !isEigenSchema)
+        {
+            return Forbid();
+        }
+
         var activiteiten = await _context.ActiviteitToewijzingen
             .Where(t => t.MedewerkersaccountId == accountId)
-            .Include(t => t.Activiteit)
             .Select(t => t.Activiteit)
             .AsNoTracking()
             .OrderBy(a => a!.Datum)
@@ -122,6 +151,7 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpPost("{activiteitId:int}/medewerkers/{accountId:int}")]
+    [Authorize(Policy = Permissions.DraaiboekAanpassen)]
     public async Task<IActionResult> WijsMedewerkerToe(
         int activiteitId,
         int accountId)
@@ -166,6 +196,7 @@ public class ActiviteitenController : ControllerBase
     }
 
     [HttpDelete("{activiteitId:int}/medewerkers/{accountId:int}")]
+    [Authorize(Policy = Permissions.DraaiboekAanpassen)]
     public async Task<IActionResult> VerwijderToewijzing(
         int activiteitId,
         int accountId)
@@ -185,5 +216,16 @@ public class ActiviteitenController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private async Task<bool> IsEigenAccountAsync(Guid? identityUserId)
+    {
+        if (identityUserId is null)
+        {
+            return false;
+        }
+
+        var user = await _userManager.GetUserAsync(User);
+        return user is not null && identityUserId.Value == user.Id;
     }
 }

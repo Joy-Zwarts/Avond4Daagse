@@ -8,6 +8,9 @@ public static class Permissions
     public const string MedewerkersaccountsBeheren =
         "MEDEWERKERSACCOUNTS_BEHEREN";
 
+    public const string MedewerkersaccountsBekijken =
+        "MEDEWERKERSACCOUNTS_BEKIJKEN";
+
     public const string RollenEnRechtenBeheren =
         "ROLLEN_EN_RECHTEN_BEHEREN";
 

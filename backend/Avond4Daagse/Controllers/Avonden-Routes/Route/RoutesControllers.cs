@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,16 +28,19 @@ public class RoutesController : ControllerBase
         return Ok(routes);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create(Routes route)
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
     {
-        _context.Routes.Add(route);
-        await _context.SaveChangesAsync();
+        var route = await _context.Routes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.RouteId == id);
 
-        return CreatedAtAction(
-            nameof(GetAll),
-            new { id = route.RouteId },
-            route);
+        if (route is null)
+        {
+            return NotFound("De route bestaat niet.");
+        }
+
+        return Ok(route);
     }
 
     [HttpGet("/api/Avonden/{avondId:int}/routes")]
@@ -56,7 +61,6 @@ public class RoutesController : ControllerBase
                 ar.RouteId,
                 ar.Starttijd,
                 ar.Eindtijd,
-
                 Route = new
                 {
                     ar.Route!.RouteId,
@@ -66,7 +70,6 @@ public class RoutesController : ControllerBase
                     ar.Route.KorteBeschrijving,
                     ar.Route.Routebeschrijving,
                     ar.Route.RoutePdf,
-
                     Tussenstops = ar.Route.Tussenstops
                         .OrderBy(t => t.Volgorde)
                         .Select(t => new
@@ -76,7 +79,6 @@ public class RoutesController : ControllerBase
                             t.Locatie
                         })
                         .ToList(),
-
                     Voorzieningen = ar.Route.RouteVoorzieningen
                         .Select(rv => new
                         {
@@ -94,112 +96,26 @@ public class RoutesController : ControllerBase
         return Ok(routes);
     }
 
-    [HttpPost("{routeId:int}/avonden/{avondId:int}")]
-    public async Task<IActionResult> KoppelRouteAanAvond(
-        int routeId,
-        int avondId,
-        [FromBody] AvondRoute koppeling)
+    [HttpPost]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> Create([FromBody] Routes route)
     {
-        var routeBestaat = await _context.Routes
-            .AnyAsync(r => r.RouteId == routeId);
-
-        var avondBestaat = await _context.Avonden
-            .AnyAsync(a => a.AvondId == avondId);
-
-        if (!routeBestaat)
-        {
-            return NotFound("De route bestaat niet.");
-        }
-
-        if (!avondBestaat)
-        {
-            return NotFound("De avond bestaat niet.");
-        }
-
-        var bestaatAl = await _context.AvondRoutes
-            .AnyAsync(ar =>
-                ar.RouteId == routeId &&
-                ar.AvondId == avondId);
-
-        if (bestaatAl)
-        {
-            return Conflict("Deze route is al aan deze avond gekoppeld.");
-        }
-
-        koppeling.RouteId = routeId;
-        koppeling.AvondId = avondId;
-
-        _context.AvondRoutes.Add(koppeling);
+        _context.Routes.Add(route);
         await _context.SaveChangesAsync();
 
-        return Ok(koppeling);
-    }
-
-    [HttpPost("{routeId:int}/voorzieningen/{voorzieningId:int}")]
-    public async Task<IActionResult> KoppelVoorzieningAanRoute(
-        int routeId,
-        int voorzieningId)
-    {
-        var routeBestaat = await _context.Routes
-            .AnyAsync(r => r.RouteId == routeId);
-
-        var voorzieningBestaat = await _context.Voorzieningen
-            .AnyAsync(v => v.VoorzieningId == voorzieningId);
-
-        if (!routeBestaat)
-        {
-            return NotFound("De route bestaat niet.");
-        }
-
-        if (!voorzieningBestaat)
-        {
-            return NotFound("De voorziening bestaat niet.");
-        }
-
-        var bestaatAl = await _context.RouteVoorzieningen
-            .AnyAsync(rv =>
-                rv.RouteId == routeId &&
-                rv.VoorzieningId == voorzieningId);
-
-        if (bestaatAl)
-        {
-            return Conflict("Deze voorziening is al aan deze route gekoppeld.");
-        }
-
-        var koppeling = new RouteVoorziening
-        {
-            RouteId = routeId,
-            VoorzieningId = voorzieningId
-        };
-
-        _context.RouteVoorzieningen.Add(koppeling);
-        await _context.SaveChangesAsync();
-
-        return Ok(koppeling);
-    }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var route = await _context.Routes
-            .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.RouteId == id);
-
-        if (route is null)
-        {
-            return NotFound("De route bestaat niet.");
-        }
-
-        return Ok(route);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = route.RouteId },
+            route);
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Routes updatedRoute)
     {
-        var route = await _context.Routes
-            .FindAsync(id);
+        var route = await _context.Routes.FindAsync(id);
 
         if (route is null)
         {
@@ -218,10 +134,10 @@ public class RoutesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
-        var route = await _context.Routes
-            .FindAsync(id);
+        var route = await _context.Routes.FindAsync(id);
 
         if (route is null)
         {
@@ -252,9 +168,129 @@ public class RoutesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{routeId:int}/avonden/{avondId:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> KoppelRouteAanAvond(
+        int routeId,
+        int avondId,
+        [FromBody] AvondRoute koppeling)
+    {
+        var routeBestaat = await _context.Routes
+            .AnyAsync(r => r.RouteId == routeId);
+
+        if (!routeBestaat)
+        {
+            return NotFound("De route bestaat niet.");
+        }
+
+        var avondBestaat = await _context.Avonden
+            .AnyAsync(a => a.AvondId == avondId);
+
+        if (!avondBestaat)
+        {
+            return NotFound("De avond bestaat niet.");
+        }
+
+        var bestaatAl = await _context.AvondRoutes
+            .AnyAsync(ar =>
+                ar.RouteId == routeId &&
+                ar.AvondId == avondId);
+
+        if (bestaatAl)
+        {
+            return Conflict("Deze route is al aan deze avond gekoppeld.");
+        }
+
+        koppeling.RouteId = routeId;
+        koppeling.AvondId = avondId;
+
+        _context.AvondRoutes.Add(koppeling);
+        await _context.SaveChangesAsync();
+
+        return Ok(koppeling);
+    }
+
+    [HttpPut("{routeId:int}/avonden/{avondId:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> UpdateRouteTijd(
+        int routeId,
+        int avondId,
+        [FromBody] AvondRoute updatedKoppeling)
+    {
+        var koppeling = await _context.AvondRoutes
+            .FirstOrDefaultAsync(ar =>
+                ar.RouteId == routeId &&
+                ar.AvondId == avondId);
+
+        if (koppeling is null)
+        {
+            return NotFound("Deze route is niet aan deze avond gekoppeld.");
+        }
+
+        if (updatedKoppeling.Starttijd >= updatedKoppeling.Eindtijd)
+        {
+            return BadRequest(
+                "De starttijd moet vóór de eindtijd liggen.");
+        }
+
+        koppeling.Starttijd = updatedKoppeling.Starttijd;
+        koppeling.Eindtijd = updatedKoppeling.Eindtijd;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(koppeling);
+    }
+
+    [HttpPost("{routeId:int}/voorzieningen/{voorzieningId:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> KoppelVoorzieningAanRoute(
+        int routeId,
+        int voorzieningId)
+    {
+        var routeBestaat = await _context.Routes
+            .AnyAsync(r => r.RouteId == routeId);
+
+        if (!routeBestaat)
+        {
+            return NotFound("De route bestaat niet.");
+        }
+
+        var voorzieningBestaat = await _context.Voorzieningen
+            .AnyAsync(v => v.VoorzieningId == voorzieningId);
+
+        if (!voorzieningBestaat)
+        {
+            return NotFound("De voorziening bestaat niet.");
+        }
+
+        var bestaatAl = await _context.RouteVoorzieningen
+            .AnyAsync(rv =>
+                rv.RouteId == routeId &&
+                rv.VoorzieningId == voorzieningId);
+
+        if (bestaatAl)
+        {
+            return Conflict("Deze voorziening is al aan deze route gekoppeld.");
+        }
+
+        var koppeling = new RouteVoorziening
+        {
+            RouteId = routeId,
+            VoorzieningId = voorzieningId
+        };
+
+        _context.RouteVoorzieningen.Add(koppeling);
+        await _context.SaveChangesAsync();
+
+        return Ok(koppeling);
+    }
+
     [HttpPost("{id:int}/pdf")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     [RequestSizeLimit(10_000_000)]
-    public async Task<IActionResult> UploadPdf(int id, IFormFile bestand)
+    public async Task<IActionResult> UploadPdf(
+        int id,
+        IFormFile bestand)
     {
         var route = await _context.Routes.FindAsync(id);
 
@@ -270,8 +306,14 @@ public class RoutesController : ControllerBase
 
         var extensie = Path.GetExtension(bestand.FileName);
 
-        if (!string.Equals(extensie, ".pdf", StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(bestand.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(
+                extensie,
+                ".pdf",
+                StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(
+                bestand.ContentType,
+                "application/pdf",
+                StringComparison.OrdinalIgnoreCase))
         {
             return BadRequest("Alleen PDF-bestanden zijn toegestaan.");
         }
@@ -286,7 +328,9 @@ public class RoutesController : ControllerBase
         var bestandsnaam = $"route-{id}-{Guid.NewGuid():N}.pdf";
         var volledigPad = Path.Combine(uploadMap, bestandsnaam);
 
-        await using (var stream = new FileStream(volledigPad, FileMode.CreateNew))
+        await using (var stream = new FileStream(
+            volledigPad,
+            FileMode.CreateNew))
         {
             await bestand.CopyToAsync(stream);
         }
@@ -296,7 +340,9 @@ public class RoutesController : ControllerBase
             var oudPad = Path.Combine(
                 Directory.GetCurrentDirectory(),
                 "wwwroot",
-                route.RoutePdf.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                route.RoutePdf
+                    .TrimStart('/')
+                    .Replace('/', Path.DirectorySeparatorChar));
 
             if (System.IO.File.Exists(oudPad))
             {
@@ -349,35 +395,5 @@ public class RoutesController : ControllerBase
             volledigPad,
             "application/pdf",
             enableRangeProcessing: true);
-    }
-
-    [HttpPut("{routeId:int}/avonden/{avondId:int}")]
-    public async Task<IActionResult> UpdateRouteTijd(
-        int routeId,
-        int avondId,
-        [FromBody] AvondRoute updatedKoppeling)
-    {
-        var koppeling = await _context.AvondRoutes
-            .FirstOrDefaultAsync(ar =>
-                ar.RouteId == routeId &&
-                ar.AvondId == avondId);
-
-        if (koppeling is null)
-        {
-            return NotFound("Deze route is niet aan deze avond gekoppeld.");
-        }
-
-        if (updatedKoppeling.Starttijd >= updatedKoppeling.Eindtijd)
-        {
-            return BadRequest(
-                "De starttijd moet vóór de eindtijd liggen.");
-        }
-
-        koppeling.Starttijd = updatedKoppeling.Starttijd;
-        koppeling.Eindtijd = updatedKoppeling.Eindtijd;
-
-        await _context.SaveChangesAsync();
-
-        return Ok(koppeling);
     }
 }

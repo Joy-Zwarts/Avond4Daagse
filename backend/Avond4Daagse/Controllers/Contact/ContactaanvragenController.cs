@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,42 +13,43 @@ public class ContactaanvragenController : ControllerBase
 {
     private readonly Avond4DaagseDbContext _context;
 
-    public ContactaanvragenController(Avond4DaagseDbContext context)
+    public ContactaanvragenController(
+        Avond4DaagseDbContext context)
     {
         _context = context;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll()
+    // Publiek contactformulier
+    [HttpPost]
+    [AllowAnonymous]
+    public async Task<IActionResult> Create(
+        [FromBody] Contactaanvraag aanvraag)
     {
-        var aanvragen = await _context.Contactaanvragen
-            .Include(a => a.Reacties)
-            .AsNoTracking()
-            .OrderByDescending(a => a.Datum)
-            .ToListAsync();
-
-        return Ok(aanvragen);
-    }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetById(int id)
-    {
-        var aanvraag = await _context.Contactaanvragen
-            .Include(a => a.Reacties)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.ContactaanvraagId == id);
-
-        if (aanvraag is null)
+        if (string.IsNullOrWhiteSpace(aanvraag.NaamPersoon))
         {
-            return NotFound("De contactaanvraag bestaat niet.");
+            return BadRequest("Naam is verplicht.");
         }
 
-        return Ok(aanvraag);
-    }
+        if (string.IsNullOrWhiteSpace(aanvraag.Emailadres))
+        {
+            return BadRequest("E-mailadres is verplicht.");
+        }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Contactaanvraag aanvraag)
-    {
+        if (string.IsNullOrWhiteSpace(aanvraag.Onderwerp))
+        {
+            return BadRequest("Onderwerp is verplicht.");
+        }
+
+        if (string.IsNullOrWhiteSpace(aanvraag.Bericht))
+        {
+            return BadRequest("Bericht is verplicht.");
+        }
+
+        aanvraag.ContactaanvraagId = 0;
+        aanvraag.NaamPersoon = aanvraag.NaamPersoon.Trim();
+        aanvraag.Emailadres = aanvraag.Emailadres.Trim();
+        aanvraag.Onderwerp = aanvraag.Onderwerp.Trim();
+        aanvraag.Bericht = aanvraag.Bericht.Trim();
         aanvraag.Datum = DateTime.UtcNow;
         aanvraag.Status = "Nieuw";
 
@@ -59,16 +62,54 @@ public class ContactaanvragenController : ControllerBase
             aanvraag);
     }
 
+    // Alleen gebruikers met de bekijk-permission
+    [HttpGet]
+    [Authorize(Policy = Permissions.ContactaanvragenBekijken)]
+    public async Task<IActionResult> GetAll()
+    {
+        var aanvragen = await _context.Contactaanvragen
+            .Include(a => a.Reacties)
+            .AsNoTracking()
+            .OrderByDescending(a => a.Datum)
+            .ToListAsync();
+
+        return Ok(aanvragen);
+    }
+
+    // Alleen gebruikers met de bekijk-permission
+    [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.ContactaanvragenBekijken)]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var aanvraag = await _context.Contactaanvragen
+            .Include(a => a.Reacties)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                a => a.ContactaanvraagId == id);
+
+        if (aanvraag is null)
+        {
+            return NotFound(
+                "De contactaanvraag bestaat niet.");
+        }
+
+        return Ok(aanvraag);
+    }
+
+    // Alleen gebruikers die contactaanvraagstatussen mogen aanpassen
     [HttpPatch("{id:int}/status")]
+    [Authorize(Policy = Permissions.ContactaanvragenStatusAanpassen)]
     public async Task<IActionResult> UpdateStatus(
         int id,
         [FromQuery] string status)
     {
-        var aanvraag = await _context.Contactaanvragen.FindAsync(id);
+        var aanvraag = await _context.Contactaanvragen
+            .FindAsync(id);
 
         if (aanvraag is null)
         {
-            return NotFound("De contactaanvraag bestaat niet.");
+            return NotFound(
+                "De contactaanvraag bestaat niet.");
         }
 
         var toegestaneStatussen = new[]
@@ -79,6 +120,8 @@ public class ContactaanvragenController : ControllerBase
             "Gesloten"
         };
 
+        status = status.Trim();
+
         if (!toegestaneStatussen.Contains(status))
         {
             return BadRequest(
@@ -86,21 +129,26 @@ public class ContactaanvragenController : ControllerBase
         }
 
         aanvraag.Status = status;
+
         await _context.SaveChangesAsync();
 
         return Ok(aanvraag);
     }
 
+    // Verwijderen is een beheeractie
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.ContactaanvragenStatusAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var aanvraag = await _context.Contactaanvragen
             .Include(a => a.Reacties)
-            .FirstOrDefaultAsync(a => a.ContactaanvraagId == id);
+            .FirstOrDefaultAsync(
+                a => a.ContactaanvraagId == id);
 
         if (aanvraag is null)
         {
-            return NotFound("De contactaanvraag bestaat niet.");
+            return NotFound(
+                "De contactaanvraag bestaat niet.");
         }
 
         if (aanvraag.Reacties.Count > 0)

@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,12 +13,14 @@ public class SaldoHistorieController : ControllerBase
 {
     private readonly Avond4DaagseDbContext _context;
 
-    public SaldoHistorieController(Avond4DaagseDbContext context)
+    public SaldoHistorieController(
+        Avond4DaagseDbContext context)
     {
         _context = context;
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.SaldoHistorieBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var historie = await _context.SaldoHistorie
@@ -28,6 +32,7 @@ public class SaldoHistorieController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.SaldoHistorieBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var saldo = await _context.SaldoHistorie
@@ -37,17 +42,21 @@ public class SaldoHistorieController : ControllerBase
 
         if (saldo is null)
         {
-            return NotFound("De saldohistorie bestaat niet.");
+            return NotFound(
+                "De saldohistorie bestaat niet.");
         }
 
         return Ok(saldo);
     }
 
     [HttpGet("overzicht/{overzichtId:int}")]
-    public async Task<IActionResult> GetForOverzicht(int overzichtId)
+    [Authorize(Policy = Permissions.SaldoHistorieBekijken)]
+    public async Task<IActionResult> GetForOverzicht(
+        int overzichtId)
     {
         var overzichtBestaat = await _context.FinancieleOverzichten
-            .AnyAsync(o => o.OverzichtId == overzichtId);
+            .AnyAsync(o =>
+                o.OverzichtId == overzichtId);
 
         if (!overzichtBestaat)
         {
@@ -65,6 +74,7 @@ public class SaldoHistorieController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.SaldoHistorieAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] SaldoHistorie saldoHistorie)
     {
@@ -78,6 +88,7 @@ public class SaldoHistorieController : ControllerBase
                 "Het financiële overzicht bestaat niet.");
         }
 
+        saldoHistorie.SaldoHistorieId = 0;
         saldoHistorie.Datum = DateTime.UtcNow;
 
         _context.SaldoHistorie.Add(saldoHistorie);
@@ -90,6 +101,7 @@ public class SaldoHistorieController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.SaldoHistorieAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] SaldoHistorie updatedSaldo)
@@ -99,7 +111,8 @@ public class SaldoHistorieController : ControllerBase
 
         if (saldo is null)
         {
-            return NotFound("De saldohistorie bestaat niet.");
+            return NotFound(
+                "De saldohistorie bestaat niet.");
         }
 
         var overzichtBestaat = await _context.FinancieleOverzichten
@@ -122,6 +135,7 @@ public class SaldoHistorieController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.SaldoHistorieAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var saldo = await _context.SaldoHistorie
@@ -129,7 +143,8 @@ public class SaldoHistorieController : ControllerBase
 
         if (saldo is null)
         {
-            return NotFound("De saldohistorie bestaat niet.");
+            return NotFound(
+                "De saldohistorie bestaat niet.");
         }
 
         _context.SaldoHistorie.Remove(saldo);

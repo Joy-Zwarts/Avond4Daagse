@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,7 @@ public class StempelkaartAanvragenController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var aanvragen = await _context.StempelkaartAanvragen
@@ -31,6 +34,7 @@ public class StempelkaartAanvragenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var aanvraag = await _context.StempelkaartAanvragen
@@ -41,13 +45,15 @@ public class StempelkaartAanvragenController : ControllerBase
 
         if (aanvraag is null)
         {
-            return NotFound("De stempelkaartaanvraag bestaat niet.");
+            return NotFound(
+                "De stempelkaartaanvraag bestaat niet.");
         }
 
         return Ok(aanvraag);
     }
 
     [HttpGet("schoolaccount/{schoolaccountId:int}")]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagBekijken)]
     public async Task<IActionResult> GetForSchoolaccount(
         int schoolaccountId)
     {
@@ -56,7 +62,8 @@ public class StempelkaartAanvragenController : ControllerBase
 
         if (!schoolaccountBestaat)
         {
-            return NotFound("Het schoolaccount bestaat niet.");
+            return NotFound(
+                "Het schoolaccount bestaat niet.");
         }
 
         var aanvragen = await _context.StempelkaartAanvragen
@@ -69,15 +76,14 @@ public class StempelkaartAanvragenController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] StempelkaartAanvraag aanvraag)
     {
-        var schoolaccountBestaat = await _context.Schoolaccounts
-            .AnyAsync(s => s.AccountId == aanvraag.SchoolaccountId);
-
-        if (!schoolaccountBestaat)
+        if (aanvraag.SchoolaccountId <= 0)
         {
-            return BadRequest("Het schoolaccount bestaat niet.");
+            return BadRequest(
+                "SchoolaccountId is verplicht.");
         }
 
         if (aanvraag.AantalKaarten <= 0)
@@ -86,6 +92,17 @@ public class StempelkaartAanvragenController : ControllerBase
                 "Het aantal kaarten moet groter zijn dan 0.");
         }
 
+        var schoolaccountBestaat = await _context.Schoolaccounts
+            .AnyAsync(s =>
+                s.AccountId == aanvraag.SchoolaccountId);
+
+        if (!schoolaccountBestaat)
+        {
+            return BadRequest(
+                "Het schoolaccount bestaat niet.");
+        }
+
+        aanvraag.AanvraagId = 0;
         aanvraag.AanvraagDatum = DateTime.UtcNow;
         aanvraag.Status = "Ingediend";
 
@@ -99,6 +116,7 @@ public class StempelkaartAanvragenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] StempelkaartAanvraag updatedAanvraag)
@@ -108,7 +126,8 @@ public class StempelkaartAanvragenController : ControllerBase
 
         if (aanvraag is null)
         {
-            return NotFound("De stempelkaartaanvraag bestaat niet.");
+            return NotFound(
+                "De stempelkaartaanvraag bestaat niet.");
         }
 
         if (updatedAanvraag.AantalKaarten <= 0)
@@ -117,42 +136,8 @@ public class StempelkaartAanvragenController : ControllerBase
                 "Het aantal kaarten moet groter zijn dan 0.");
         }
 
-        aanvraag.AantalKaarten = updatedAanvraag.AantalKaarten;
-
-        await _context.SaveChangesAsync();
-
-        return Ok(aanvraag);
-    }
-
-    [HttpPatch("{id:int}/status")]
-    public async Task<IActionResult> UpdateStatus(
-        int id,
-        [FromQuery] string status)
-    {
-        var aanvraag = await _context.StempelkaartAanvragen
-            .FindAsync(id);
-
-        if (aanvraag is null)
-        {
-            return NotFound("De stempelkaartaanvraag bestaat niet.");
-        }
-
-        var toegestaneStatussen = new[]
-        {
-            "Ingediend",
-            "In behandeling",
-            "Goedgekeurd",
-            "Afgewezen",
-            "Geleverd"
-        };
-
-        if (!toegestaneStatussen.Contains(status))
-        {
-            return BadRequest(
-                "Gebruik een geldige status.");
-        }
-
-        aanvraag.Status = status;
+        aanvraag.AantalKaarten =
+            updatedAanvraag.AantalKaarten;
 
         await _context.SaveChangesAsync();
 
@@ -160,6 +145,7 @@ public class StempelkaartAanvragenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.stempelkaartAanvraagAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var aanvraag = await _context.StempelkaartAanvragen
@@ -167,7 +153,8 @@ public class StempelkaartAanvragenController : ControllerBase
 
         if (aanvraag is null)
         {
-            return NotFound("De stempelkaartaanvraag bestaat niet.");
+            return NotFound(
+                "De stempelkaartaanvraag bestaat niet.");
         }
 
         _context.StempelkaartAanvragen.Remove(aanvraag);

@@ -1,7 +1,10 @@
+using System.Reflection;
 using System.Security.Claims;
 using Avond4Daagse.Authorization;
+using Avond4Daagse.Models;
 using Avond4Daagse.Models.AuthIdentity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Avond4Daagse.Data;
 
@@ -20,193 +23,196 @@ public static class IdentitySeeder
         "Schoolaccount"
     ];
 
-    private static readonly Dictionary<string, string[]> RechtenPerRol = new()
-    {
-        ["Admin"] =
-        [
-            Permissions.AccountsBeheren,
-            Permissions.MedewerkersaccountsBeheren,
-            Permissions.RollenEnRechtenBeheren,
-            Permissions.DraaiboekAanpassen,
-            Permissions.DraaiboekControleren,
-            Permissions.DraaiboekBekijken,
-            Permissions.TakenAanpassen,
-            Permissions.TakenBekijkenEnEditen,
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken,
-            Permissions.Avond4DaagsesAanpassen,
-            Permissions.AvondenAanpassen,
-            Permissions.RoutesAanpassen,
-            Permissions.InschrijvingenAanpassen,
-            Permissions.InschrijvingenBekijken,
-            Permissions.InschrijvingenBetalingenAanpassen,
-            Permissions.InschrijvingenBetalingenBekijken,
-            Permissions.contactpersonenAanpassen,
+        private static readonly Dictionary<string, string[]> RechtenPerRol = new()
+        {
+            ["Admin"] =
+            [
+                Permissions.AccountsBeheren,
+                Permissions.MedewerkersaccountsBekijken,
+                Permissions.MedewerkersaccountsBeheren,
+                Permissions.RollenEnRechtenBeheren,
+                Permissions.DraaiboekAanpassen,
+                Permissions.DraaiboekControleren,
+                Permissions.DraaiboekBekijken,
+                Permissions.TakenAanpassen,
+                Permissions.TakenBekijkenEnEditen,
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken,
+                Permissions.Avond4DaagsesAanpassen,
+                Permissions.AvondenAanpassen,
+                Permissions.RoutesAanpassen,
+                Permissions.InschrijvingenAanpassen,
+                Permissions.InschrijvingenBekijken,
+                Permissions.InschrijvingenBetalingenAanpassen,
+                Permissions.InschrijvingenBetalingenBekijken,
+                Permissions.contactpersonenAanpassen,
+                Permissions.contactpersonenBekijken,
+                Permissions.kinderenAanpassen,
+                Permissions.kinderenBekijken,
+                Permissions.scholenAanpassen,
+                Permissions.scholenBekijken,
+                Permissions.groepenAanpassen,
+                Permissions.groepenBekijken,
+                Permissions.klassenAanpassen,
+                Permissions.klassenBekijken,
+                Permissions.schoolaccountAanpassen,
+                Permissions.schoolaccountBekijken,
+                Permissions.schoolaccountAanvragenBekijken,
+                Permissions.schoolaccountAanvragenBeoordelen,
+                Permissions.stempelkaartAanvraagAanpassen,
+                Permissions.stempelkaartAanvraagBekijken,
+                Permissions.nieuwsberichtenAanpassen,
+                Permissions.sponsorenAanpassen,
+                Permissions.ContactaanvragenBekijken,
+                Permissions.ContactaanvragenStatusAanpassen,
+                Permissions.contactreactiesAanpassen,
+                Permissions.ContactreactiesBekijken,
+                Permissions.ContactgegevensOrganisatieAanpassen,
+                Permissions.FacturenAanpassen,
+                Permissions.FacturenBekijken,
+                Permissions.FacturenBekijken,
+                Permissions.FinancieleOverzichtenAanpassen,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.financieleTransactiesAanpassen,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.SaldoHistorieBekijken,
+                Permissions.SaldoHistorieAanpassen,
+                Permissions.CertificatenBekijken,
+                Permissions.certificatenBeoordelen,
+                Permissions.ShiftsAanpassen,
+                Permissions.ShiftsBekijken
+            ],
+
+            ["Communicatiemanager"] =
+            [
+            Permissions.TakenPersoonlijkBekijkenEnAfvinken, 
             Permissions.contactpersonenBekijken,
-            Permissions.kinderenAanpassen,
-            Permissions.kinderenBekijken,
-            Permissions.scholenAanpassen,
-            Permissions.scholenBekijken,
-            Permissions.groepenAanpassen,
-            Permissions.groepenBekijken,
-            Permissions.klassenAanpassen,
-            Permissions.klassenBekijken,
-            Permissions.schoolaccountAanpassen,
-            Permissions.schoolaccountBekijken,
-            Permissions.schoolaccountAanvragenBekijken,
-            Permissions.schoolaccountAanvragenBeoordelen,
-            Permissions.stempelkaartAanvraagAanpassen,
-            Permissions.stempelkaartAanvraagBekijken,
             Permissions.nieuwsberichtenAanpassen,
             Permissions.sponsorenAanpassen,
             Permissions.ContactaanvragenBekijken,
             Permissions.ContactaanvragenStatusAanpassen,
             Permissions.contactreactiesAanpassen,
             Permissions.ContactreactiesBekijken,
-            Permissions.ContactgegevensOrganisatieAanpassen,
-            Permissions.FacturenAanpassen,
-            Permissions.FacturenBekijken,
-            Permissions.FacturenBekijken,
-            Permissions.FinancieleOverzichtenAanpassen,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.financieleTransactiesAanpassen,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.SaldoHistorieBekijken,
-            Permissions.SaldoHistorieAanpassen,
-            Permissions.CertificatenBekijken,
-            Permissions.certificatenBeoordelen,
-            Permissions.ShiftsAanpassen,
-            Permissions.ShiftsBekijken
-        ],
+            Permissions.ContactgegevensOrganisatieAanpassen
+            ],
 
-        ["Communicatiemanager"] =
-        [
-           Permissions.TakenPersoonlijkBekijkenEnAfvinken, 
-           Permissions.contactpersonenBekijken,
-           Permissions.nieuwsberichtenAanpassen,
-           Permissions.sponsorenAanpassen,
-           Permissions.ContactaanvragenBekijken,
-           Permissions.ContactaanvragenStatusAanpassen,
-           Permissions.contactreactiesAanpassen,
-           Permissions.ContactreactiesBekijken,
-           Permissions.ContactgegevensOrganisatieAanpassen
-        ],
+            ["Penningmeester"] =
+            [
+                Permissions.DraaiboekBekijken,
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken,
+                Permissions.InschrijvingenBetalingenAanpassen,
+                Permissions.InschrijvingenBetalingenBekijken,
+                Permissions.ContactaanvragenBekijken,
+                Permissions.FacturenAanpassen,
+                Permissions.FacturenBekijken,
+                Permissions.FinancieleOverzichtenAanpassen,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.financieleTransactiesAanpassen,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.SaldoHistorieBekijken,
+                Permissions.SaldoHistorieAanpassen
+            ],
 
-        ["Penningmeester"] =
-        [
-            Permissions.DraaiboekBekijken,
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken,
-            Permissions.InschrijvingenBetalingenAanpassen,
-            Permissions.InschrijvingenBetalingenBekijken,
-            Permissions.ContactaanvragenBekijken,
-            Permissions.FacturenAanpassen,
-            Permissions.FacturenBekijken,
-            Permissions.FinancieleOverzichtenAanpassen,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.financieleTransactiesAanpassen,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.SaldoHistorieBekijken,
-            Permissions.SaldoHistorieAanpassen
-        ],
+            ["Secretaris"] =
+            [
+                Permissions.MedewerkersaccountsBekijken,
+                Permissions.DraaiboekAanpassen,
+                Permissions.DraaiboekControleren,
+                Permissions.DraaiboekBekijken,
+                Permissions.TakenAanpassen,
+                Permissions.TakenBekijkenEnEditen,
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken,
+                Permissions.Avond4DaagsesAanpassen,
+                Permissions.AvondenAanpassen,
+                Permissions.RoutesAanpassen,
+                Permissions.InschrijvingenAanpassen,
+                Permissions.InschrijvingenBekijken,
+                Permissions.InschrijvingenBetalingenAanpassen,
+                Permissions.InschrijvingenBetalingenBekijken,
+                Permissions.contactpersonenAanpassen,
+                Permissions.contactpersonenBekijken,
+                Permissions.kinderenAanpassen,
+                Permissions.kinderenBekijken,
+                Permissions.scholenAanpassen,
+                Permissions.scholenBekijken,
+                Permissions.groepenAanpassen,
+                Permissions.groepenBekijken,
+                Permissions.klassenAanpassen,
+                Permissions.klassenBekijken,
+                Permissions.schoolaccountAanpassen,
+                Permissions.schoolaccountBekijken,
+                Permissions.schoolaccountAanvragenBekijken,
+                Permissions.schoolaccountAanvragenBeoordelen,
+                Permissions.stempelkaartAanvraagAanpassen,
+                Permissions.stempelkaartAanvraagBekijken,
+                Permissions.ContactaanvragenBekijken,
+                Permissions.ContactaanvragenStatusAanpassen,
+                Permissions.contactreactiesAanpassen,
+                Permissions.CertificatenBekijken,
+                Permissions.certificatenBeoordelen,
+                Permissions.ShiftsAanpassen,
+                Permissions.ShiftsBekijken
+            ],
 
-        ["Secretaris"] =
-        [
-            Permissions.DraaiboekAanpassen,
-            Permissions.DraaiboekControleren,
-            Permissions.DraaiboekBekijken,
-            Permissions.TakenAanpassen,
-            Permissions.TakenBekijkenEnEditen,
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken,
-            Permissions.Avond4DaagsesAanpassen,
-            Permissions.AvondenAanpassen,
-            Permissions.RoutesAanpassen,
-            Permissions.InschrijvingenAanpassen,
-            Permissions.InschrijvingenBekijken,
-            Permissions.InschrijvingenBetalingenAanpassen,
-            Permissions.InschrijvingenBetalingenBekijken,
-            Permissions.contactpersonenAanpassen,
-            Permissions.contactpersonenBekijken,
-            Permissions.kinderenAanpassen,
-            Permissions.kinderenBekijken,
-            Permissions.scholenAanpassen,
-            Permissions.scholenBekijken,
-            Permissions.groepenAanpassen,
-            Permissions.groepenBekijken,
-            Permissions.klassenAanpassen,
-            Permissions.klassenBekijken,
-            Permissions.schoolaccountAanpassen,
-            Permissions.schoolaccountBekijken,
-            Permissions.schoolaccountAanvragenBekijken,
-            Permissions.schoolaccountAanvragenBeoordelen,
-            Permissions.stempelkaartAanvraagAanpassen,
-            Permissions.stempelkaartAanvraagBekijken,
-            Permissions.ContactaanvragenBekijken,
-            Permissions.ContactaanvragenStatusAanpassen,
-            Permissions.contactreactiesAanpassen,
-            Permissions.CertificatenBekijken,
-            Permissions.certificatenBeoordelen,
-            Permissions.ShiftsAanpassen,
-            Permissions.ShiftsBekijken
-        ],
+            ["Voorzitter"] =
+            [
+                Permissions.MedewerkersaccountsBekijken,
+                Permissions.DraaiboekControleren,
+                Permissions.DraaiboekBekijken,
+                Permissions.TakenBekijkenEnEditen,
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken,
+                Permissions.InschrijvingenAanpassen,
+                Permissions.InschrijvingenBekijken,
+                Permissions.contactpersonenBekijken,
+                Permissions.kinderenBekijken,
+                Permissions.scholenBekijken,
+                Permissions.groepenBekijken,
+                Permissions.klassenBekijken,
+                Permissions.schoolaccountAanvragenBekijken,
+                Permissions.stempelkaartAanvraagBekijken,
+                Permissions.sponsorenAanpassen,
+                Permissions.ContactaanvragenBekijken,
+                Permissions.ContactreactiesBekijken,
+                Permissions.FacturenBekijken,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.financieleTransactiesBekijken,
+                Permissions.SaldoHistorieBekijken,
+                Permissions.CertificatenBekijken,
+                Permissions.ShiftsBekijken
+            ],
 
-        ["Voorzitter"] =
-        [
-            Permissions.DraaiboekControleren,
-            Permissions.DraaiboekBekijken,
-            Permissions.TakenBekijkenEnEditen,
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken,
-            Permissions.InschrijvingenAanpassen,
-            Permissions.InschrijvingenBekijken,
-            Permissions.contactpersonenBekijken,
-            Permissions.kinderenBekijken,
-            Permissions.scholenBekijken,
-            Permissions.groepenBekijken,
-            Permissions.klassenBekijken,
-            Permissions.schoolaccountAanvragenBekijken,
-            Permissions.stempelkaartAanvraagBekijken,
-            Permissions.sponsorenAanpassen,
-            Permissions.ContactaanvragenBekijken,
-            Permissions.ContactreactiesBekijken,
-            Permissions.FacturenBekijken,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.financieleTransactiesBekijken,
-            Permissions.SaldoHistorieBekijken,
-            Permissions.CertificatenBekijken,
-            Permissions.ShiftsBekijken
-        ],
+            ["Vrijwilliger"] =
+            [
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken,
+                Permissions.CertificatenAanpassen,
+                Permissions.CertificatenBekijken,
+                Permissions.ShiftsBekijken,
+                Permissions.ShiftsInschrijven,
+                Permissions.ShiftsPersoonlijkBekijken
+            ],
 
-        ["Vrijwilliger"] =
-        [
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken,
-            Permissions.CertificatenAanpassen,
-            Permissions.CertificatenBekijken,
-            Permissions.ShiftsBekijken,
-            Permissions.ShiftsInschrijven,
-            Permissions.ShiftsPersoonlijkBekijken
-        ],
+            ["Schoolaccount"] =
+            [
+                Permissions.InschrijvingenAanpassen,
+                Permissions.InschrijvingenBekijken,
+                Permissions.contactpersonenAanpassen,
+                Permissions.contactpersonenBekijken,    
+                Permissions.kinderenAanpassen,
+                Permissions.kinderenBekijken,
+                Permissions.scholenAanpassen,
+                Permissions.scholenBekijken,
+                Permissions.groepenAanpassen,
+                Permissions.groepenBekijken,
+                Permissions.klassenAanpassen,
+                Permissions.klassenBekijken,
+                Permissions.schoolaccountAanpassen,
+                Permissions.schoolaccountBekijken,
+                Permissions.stempelkaartAanvraagAanpassen,
+                Permissions.stempelkaartAanvraagBekijken
+                
+            ]
+        };
 
-        ["Schoolaccount"] =
-        [
-            Permissions.InschrijvingenAanpassen,
-            Permissions.InschrijvingenBekijken,
-            Permissions.contactpersonenAanpassen,
-            Permissions.contactpersonenBekijken,    
-            Permissions.kinderenAanpassen,
-            Permissions.kinderenBekijken,
-            Permissions.scholenAanpassen,
-            Permissions.scholenBekijken,
-            Permissions.groepenAanpassen,
-            Permissions.groepenBekijken,
-            Permissions.klassenAanpassen,
-            Permissions.klassenBekijken,
-            Permissions.schoolaccountAanpassen,
-            Permissions.schoolaccountBekijken,
-            Permissions.stempelkaartAanvraagAanpassen,
-            Permissions.stempelkaartAanvraagBekijken
-            
-        ]
-    };
-
-    public static async Task SeedAsync(
+        public static async Task SeedAsync(
         IServiceProvider services,
         IConfiguration configuration)
     {
@@ -214,68 +220,139 @@ public static class IdentitySeeder
             RoleManager<IdentityRole<Guid>>>();
 
         var userManager = services.GetRequiredService<UserManager<User>>();
+        var context = services.GetRequiredService<Avond4DaagseDbContext>();
 
         foreach (var rolNaam in Rollen)
         {
-            var rol = await roleManager.FindByNameAsync(rolNaam);
+            var identityRol = await roleManager.FindByNameAsync(rolNaam);
 
-            if (rol is null)
+            if (identityRol is null)
             {
                 var createRoleResult = await roleManager.CreateAsync(
                     new IdentityRole<Guid>(rolNaam));
 
-                ThrowIfFailed(createRoleResult,
-                    $"Rol '{rolNaam}' kon niet worden aangemaakt.");
+                ThrowIfFailed(
+                    createRoleResult,
+                    $"Identity-rol '{rolNaam}' kon niet worden aangemaakt.");
 
-                rol = await roleManager.FindByNameAsync(rolNaam)
+                identityRol = await roleManager.FindByNameAsync(rolNaam)
                     ?? throw new InvalidOperationException(
-                        $"Rol '{rolNaam}' kon niet worden teruggevonden.");
+                        $"Identity-rol '{rolNaam}' kon niet worden teruggevonden.");
             }
 
-            await SeedRolePermissionsAsync(
+            var permissions = RechtenPerRol.GetValueOrDefault(rolNaam, []);
+
+            await SeedIdentityRolePermissionsAsync(
                 roleManager,
-                rol,
-                RechtenPerRol.GetValueOrDefault(rolNaam, []));
+                identityRol,
+                permissions);
+
+            await SeedApplicationRolePermissionsAsync(
+                context,
+                rolNaam,
+                permissions);
         }
 
-        await SeedAdminAsync(userManager, configuration);
+        await SeedAdminAsync(
+            userManager,
+            context,
+            configuration);
     }
 
-    private static async Task SeedRolePermissionsAsync(
+    private static async Task SeedIdentityRolePermissionsAsync(
         RoleManager<IdentityRole<Guid>> roleManager,
-        IdentityRole<Guid> rol,
+        IdentityRole<Guid> role,
         IEnumerable<string> permissions)
     {
-        var bestaandePermissions = (await roleManager.GetClaimsAsync(rol))
+        var existingPermissions = (await roleManager.GetClaimsAsync(role))
             .Where(claim => claim.Type == PermissionClaimType)
             .Select(claim => claim.Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var permission in permissions.Distinct())
+        foreach (var permission in permissions.Distinct(
+                     StringComparer.OrdinalIgnoreCase))
         {
-            if (bestaandePermissions.Contains(permission))
+            if (existingPermissions.Contains(permission))
             {
                 continue;
             }
 
             var result = await roleManager.AddClaimAsync(
-                rol,
+                role,
                 new Claim(PermissionClaimType, permission));
 
-            ThrowIfFailed(result,
-                $"Permission '{permission}' kon niet aan rol '{rol.Name}' worden gekoppeld.");
+            ThrowIfFailed(
+                result,
+                $"Permission '{permission}' kon niet aan Identity-rol '{role.Name}' worden gekoppeld.");
         }
+    }
+
+    private static async Task SeedApplicationRolePermissionsAsync(
+        Avond4DaagseDbContext context,
+        string rolNaam,
+        IEnumerable<string> permissions)
+    {
+        var rol = await context.Rollen
+            .SingleOrDefaultAsync(r => r.RolTitel == rolNaam);
+
+        if (rol is null)
+        {
+            rol = new Rol
+            {
+                RolTitel = rolNaam
+            };
+
+            context.Rollen.Add(rol);
+            await context.SaveChangesAsync();
+        }
+
+        foreach (var permissionNaam in permissions.Distinct(
+                     StringComparer.OrdinalIgnoreCase))
+        {
+            var recht = await context.Rechten
+                .SingleOrDefaultAsync(r => r.RechtNaam == permissionNaam);
+
+            if (recht is null)
+            {
+                recht = new Recht
+                {
+                    RechtNaam = permissionNaam
+                };
+
+                context.Rechten.Add(recht);
+                await context.SaveChangesAsync();
+            }
+
+            var koppelingBestaat = await context.RolRechten
+                .AnyAsync(rr =>
+                    rr.RolId == rol.RolId &&
+                    rr.RechtId == recht.RechtId);
+
+            if (!koppelingBestaat)
+            {
+                context.RolRechten.Add(new RolRecht
+                {
+                    RolId = rol.RolId,
+                    RechtId = recht.RechtId
+                });
+            }
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private static async Task SeedAdminAsync(
         UserManager<User> userManager,
+        Avond4DaagseDbContext context,
         IConfiguration configuration)
     {
         var adminEmail = configuration["AdminSeed:Email"]
-            ?? throw new InvalidOperationException("AdminSeed:Email ontbreekt.");
+            ?? throw new InvalidOperationException(
+                "AdminSeed:Email ontbreekt.");
 
         var adminPassword = configuration["AdminSeed:Password"]
-            ?? throw new InvalidOperationException("AdminSeed:Password ontbreekt.");
+            ?? throw new InvalidOperationException(
+                "AdminSeed:Password ontbreekt.");
 
         var admin = await userManager.FindByEmailAsync(adminEmail);
 
@@ -287,7 +364,8 @@ public static class IdentitySeeder
                 Email = adminEmail,
                 EmailConfirmed = true,
                 Voornaam = configuration["AdminSeed:Voornaam"] ?? "Admin",
-                Achternaam = configuration["AdminSeed:Achternaam"] ?? "Avond4Daagse",
+                Achternaam = configuration["AdminSeed:Achternaam"]
+                    ?? "Avond4Daagse",
                 Actief = true
             };
 
@@ -295,14 +373,40 @@ public static class IdentitySeeder
                 admin,
                 adminPassword);
 
-            ThrowIfFailed(createUserResult,
+            ThrowIfFailed(
+                createUserResult,
                 "Adminaccount kon niet worden aangemaakt.");
         }
 
         if (!await userManager.IsInRoleAsync(admin, "Admin"))
         {
-            var addRoleResult = await userManager.AddToRoleAsync(admin, "Admin");
-            ThrowIfFailed(addRoleResult, "Adminrol kon niet worden gekoppeld.");
+            var addRoleResult = await userManager.AddToRoleAsync(
+                admin,
+                "Admin");
+
+            ThrowIfFailed(
+                addRoleResult,
+                "Adminrol kon niet worden gekoppeld.");
+        }
+
+        var account = await context.Accounts
+            .SingleOrDefaultAsync(a => a.IdentityUserId == admin.Id);
+
+        if (account is null)
+        {
+            context.Accounts.Add(new Account
+            {
+                IdentityUserId = admin.Id,
+                Voornaam = admin.Voornaam,
+                Achternaam = admin.Achternaam,
+                Emailadres = admin.Email ?? adminEmail,
+                Telefoonnummer = admin.PhoneNumber ?? string.Empty,
+                Geboortedatum = admin.Geboortedatum
+                    ?? new DateOnly(2000, 1, 1),
+                Actief = admin.Actief
+            });
+
+            await context.SaveChangesAsync();
         }
     }
 

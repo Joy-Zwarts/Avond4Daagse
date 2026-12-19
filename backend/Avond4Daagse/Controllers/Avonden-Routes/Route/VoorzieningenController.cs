@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,18 +28,6 @@ public class VoorzieningenController : ControllerBase
         return Ok(voorzieningen);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Voorziening voorziening)
-    {
-        _context.Voorzieningen.Add(voorziening);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction(
-            nameof(GetAll),
-            new { id = voorziening.VoorzieningId },
-            voorziening);
-    }
-
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -53,7 +43,32 @@ public class VoorzieningenController : ControllerBase
         return Ok(voorziening);
     }
 
+    [HttpPost]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
+    public async Task<IActionResult> Create(
+        [FromBody] Voorziening voorziening)
+    {
+        var naamBestaat = await _context.Voorzieningen
+            .AnyAsync(v =>
+                v.VoorzieningNaam == voorziening.VoorzieningNaam);
+
+        if (naamBestaat)
+        {
+            return Conflict(
+                "Deze voorziening bestaat al.");
+        }
+
+        _context.Voorzieningen.Add(voorziening);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = voorziening.VoorzieningId },
+            voorziening);
+    }
+
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Voorziening updatedVoorziening)
@@ -66,9 +81,25 @@ public class VoorzieningenController : ControllerBase
             return NotFound("De voorziening bestaat niet.");
         }
 
-        voorziening.VoorzieningNaam = updatedVoorziening.VoorzieningNaam;
-        voorziening.Beschrijving = updatedVoorziening.Beschrijving;
-        voorziening.Icoon = updatedVoorziening.Icoon;
+        var naamBestaat = await _context.Voorzieningen
+            .AnyAsync(v =>
+                v.VoorzieningId != id &&
+                v.VoorzieningNaam == updatedVoorziening.VoorzieningNaam);
+
+        if (naamBestaat)
+        {
+            return Conflict(
+                "Deze voorziening bestaat al.");
+        }
+
+        voorziening.VoorzieningNaam =
+            updatedVoorziening.VoorzieningNaam;
+
+        voorziening.Beschrijving =
+            updatedVoorziening.Beschrijving;
+
+        voorziening.Icoon =
+            updatedVoorziening.Icoon;
 
         await _context.SaveChangesAsync();
 
@@ -76,6 +107,7 @@ public class VoorzieningenController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.RoutesAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var voorziening = await _context.Voorzieningen

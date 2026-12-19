@@ -1,5 +1,7 @@
+using Avond4Daagse.Authorization;
 using Avond4Daagse.Data;
 using Avond4Daagse.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,7 @@ public class ContactgegevensOrganisatieController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAll()
     {
         var gegevens = await _context.ContactgegevensOrganisaties
@@ -28,6 +31,7 @@ public class ContactgegevensOrganisatieController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetById(int id)
     {
         var gegevens = await _context.ContactgegevensOrganisaties
@@ -45,9 +49,21 @@ public class ContactgegevensOrganisatieController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.ContactgegevensOrganisatieAanpassen)]
     public async Task<IActionResult> Create(
         [FromBody] ContactgegevensOrganisatie gegevens)
     {
+        gegevens.ContactgegevensId = 0;
+
+        gegevens.Emailadres =
+            gegevens.Emailadres.Trim();
+
+        gegevens.Telefoonnummer =
+            gegevens.Telefoonnummer.Trim();
+
+        gegevens.Beschikbaarheid =
+            gegevens.Beschikbaarheid.Trim();
+
         _context.ContactgegevensOrganisaties.Add(gegevens);
         await _context.SaveChangesAsync();
 
@@ -58,6 +74,7 @@ public class ContactgegevensOrganisatieController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Policy = Permissions.ContactgegevensOrganisatieAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] ContactgegevensOrganisatie updatedGegevens)
@@ -71,9 +88,14 @@ public class ContactgegevensOrganisatieController : ControllerBase
                 "De contactgegevens van de organisatie bestaan niet.");
         }
 
-        gegevens.Emailadres = updatedGegevens.Emailadres;
-        gegevens.Telefoonnummer = updatedGegevens.Telefoonnummer;
-        gegevens.Beschikbaarheid = updatedGegevens.Beschikbaarheid;
+        gegevens.Emailadres =
+            updatedGegevens.Emailadres.Trim();
+
+        gegevens.Telefoonnummer =
+            updatedGegevens.Telefoonnummer.Trim();
+
+        gegevens.Beschikbaarheid =
+            updatedGegevens.Beschikbaarheid.Trim();
 
         await _context.SaveChangesAsync();
 
@@ -81,6 +103,7 @@ public class ContactgegevensOrganisatieController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Permissions.ContactgegevensOrganisatieAanpassen)]
     public async Task<IActionResult> Delete(int id)
     {
         var gegevens = await _context.ContactgegevensOrganisaties
