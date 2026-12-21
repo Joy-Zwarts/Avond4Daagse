@@ -1561,3 +1561,91 @@ nav a.active {
         width: 100%;
     }
 }
+
+
+.account {
+    position: relative;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 32px auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 8px;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.account:hover {
+    z-index: 30;
+    color: var(--green-dark);
+    transform: translateY(-1px);
+}
+
+.accountButton {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    overflow: hidden;
+
+    border: 3px solid var(--green);
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+    font-size: 16px;
+
+    transition:
+        color var(--transition),
+        background-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.account:hover .accountButton {
+    color: var(--white);
+    background: var(--green);
+    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+}
+
+.account > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+}
+
+.account-role {
+    position: absolute;
+    z-index: 40;
+    top: calc(50% + 13px);
+    left: 40px;
+
+    display: block;
+    min-width: max-content;
+    padding: 2px 7px;
+
+    border-radius: 5px;
+    color: #687078;
+    background: rgba(229, 232, 235, 0.95);
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.navbar-profile-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+}

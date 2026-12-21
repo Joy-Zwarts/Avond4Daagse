@@ -1,4 +1,8 @@
-const API_BASE_URL = "http://localhost:8080/api";
+const API_ROOT = String(
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
+
+const API_BASE_URL = `${API_ROOT}/api`;
 const NIEUWSBERICHTEN_URL = `${API_BASE_URL}/Nieuwsberichten`;
 const SPONSOREN_URL = `${API_BASE_URL}/Sponsoren`;
 const CONTACTGEGEVENS_URL = `${API_BASE_URL}/ContactgegevensOrganisatie`;
@@ -10,6 +14,162 @@ function escapeHtml(value = "") {
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;");
+}
+
+function getAuthentication() {
+    const localAccessToken = localStorage.getItem("accessToken");
+
+    if (localAccessToken) {
+        return {
+            accessToken: localAccessToken,
+            refreshToken: localStorage.getItem("refreshToken"),
+            storage: localStorage
+        };
+    }
+
+    const sessionAccessToken = sessionStorage.getItem("accessToken");
+
+    if (sessionAccessToken) {
+        return {
+            accessToken: sessionAccessToken,
+            refreshToken: sessionStorage.getItem("refreshToken"),
+            storage: sessionStorage
+        };
+    }
+
+    return null;
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = "../inlogpaginaMedewerkers.html";
+}
+
+async function refreshAccessToken() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.refreshToken) {
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_ROOT}/auth/refresh`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                refreshToken: authentication.refreshToken
+            })
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const result = await response.json();
+
+        if (!result.accessToken) {
+            return false;
+        }
+
+        authentication.storage.setItem("accessToken", result.accessToken);
+
+        if (result.refreshToken) {
+            authentication.storage.setItem(
+                "refreshToken",
+                result.refreshToken
+            );
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function apiRequest(url, options = {}, retry = true) {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
+    const requestOptions = { ...options };
+    const isFormData = requestOptions.body instanceof FormData;
+
+    requestOptions.headers = {
+        Accept: "application/json",
+        Authorization: `Bearer ${authentication.accessToken}`,
+        ...(isFormData || !requestOptions.body
+            ? {}
+            : { "Content-Type": "application/json" }),
+        ...(options.headers ?? {})
+    };
+
+    const response = await fetch(url, requestOptions);
+
+    if (response.status === 401 && retry) {
+        const refreshed = await refreshAccessToken();
+
+        if (refreshed) {
+            return apiRequest(url, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error(
+            "Je hebt geen toestemming om deze actie uit te voeren."
+        );
+    }
+
+    if (!response.ok) {
+        const responseText = await response.text();
+        let message = responseText;
+
+        try {
+            const parsed = JSON.parse(responseText);
+            message =
+                parsed.detail ??
+                parsed.title ??
+                parsed.message ??
+                (typeof parsed === "string" ? parsed : responseText);
+        } catch {
+            // De API gaf gewone tekst terug.
+        }
+
+        throw new Error(
+            `${options.method ?? "GET"} ${url} mislukt ` +
+            `(${response.status}): ${message || "Onbekende API-fout."}`
+        );
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+
+    return contentType.includes("application/json")
+        ? response.json()
+        : null;
 }
 
 function nieuwsId(item) {
@@ -81,16 +241,12 @@ function postTemplate(item) {
 }
 
 async function getJson(url) {
-    const response = await fetch(url, {
-        headers: { Accept: "application/json" },
+    return apiRequest(url, {
+        headers: {
+            Accept: "application/json"
+        },
         cache: "no-store"
     });
-
-    if (!response.ok) {
-        throw new Error(`${url} gaf status ${response.status}.`);
-    }
-
-    return response.status === 204 ? null : response.json();
 }
 
 async function loadPosts() {
@@ -102,40 +258,53 @@ async function loadPosts() {
     try {
         const data = await getJson(NIEUWSBERICHTEN_URL);
         const posts = Array.isArray(data) ? data : [];
-        posts.sort((a, b) => new Date(b.publicatieDatum ?? 0) - new Date(a.publicatieDatum ?? 0));
+        posts.sort((a, b) =>
+            new Date(b.publicatieDatum ?? 0) -
+            new Date(a.publicatieDatum ?? 0)
+        );
         list.innerHTML = posts.length
             ? posts.map(postTemplate).join("")
             : "<p>Er zijn nog geen nieuwsberichten.</p>";
     } catch (error) {
         console.error("Nieuwsberichten laden mislukt:", error);
-        list.innerHTML = `<p class="load-error">Nieuwsberichten konden niet worden geladen.</p>`;
+        list.innerHTML =
+            `<p class="load-error">Nieuwsberichten konden niet worden geladen.</p>`;
     }
 }
 
 function websiteAdres(value) {
     if (!value) return "";
+
     try {
         const url = new URL(value);
-        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+        return ["http:", "https:"].includes(url.protocol)
+            ? url.href
+            : "";
     } catch {
         return "";
     }
 }
 
 function sponsorId(sponsor) {
-    return sponsor.sponsorId ?? sponsor.id ?? null;
+    return sponsor?.sponsorId ?? sponsor?.id ?? null;
 }
 
 function sponsorNaam(sponsor) {
-    return sponsor.sponsorNaam ?? sponsor.naam ?? "Naamloze sponsor";
+    return sponsor?.sponsorNaam
+        ?? sponsor?.naam
+        ?? "Naamloze sponsor";
 }
 
 function sponsorLogo(sponsor) {
-    return sponsor.logoUrl ?? sponsor.logo ?? "";
+    return sponsor?.logoUrl
+        ?? sponsor?.logo
+        ?? "";
 }
 
 function sponsorWebsite(sponsor) {
-    return sponsor.websiteUrl ?? sponsor.website ?? "";
+    return sponsor?.websiteUrl
+        ?? sponsor?.website
+        ?? "";
 }
 
 function logoPreviewUrl(value) {
@@ -179,26 +348,22 @@ async function saveSponsor(existing, values) {
         websiteUrl: values.website
     };
 
-    const response = await fetch(id ? `${SPONSOREN_URL}/${id}` : SPONSOREN_URL, {
-        method: id ? "PUT" : "POST",
-        headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-        throw new Error(await response.text() || "Sponsor kon niet worden opgeslagen.");
-    }
+    await apiRequest(
+        id ? `${SPONSOREN_URL}/${id}` : SPONSOREN_URL,
+        {
+            method: id ? "PUT" : "POST",
+            body: JSON.stringify(payload)
+        }
+    );
 }
 
 async function deleteSponsor(sponsor) {
     const id = sponsorId(sponsor);
     if (!id) throw new Error("De sponsor heeft geen geldig ID.");
 
-    const response = await fetch(`${SPONSOREN_URL}/${id}`, { method: "DELETE" });
-    if (!response.ok) throw new Error("Sponsor kon niet worden verwijderd.");
+    await apiRequest(`${SPONSOREN_URL}/${id}`, {
+        method: "DELETE"
+    });
 }
 
 async function initialiseerSponsorbeheer() {
@@ -282,17 +447,21 @@ async function initialiseerSponsorbeheer() {
         });
 
         list.replaceChildren(...rows);
-        if (!rows.length) list.innerHTML = "<li>Er zijn nog geen sponsoren.</li>";
+        if (!rows.length) {
+            list.innerHTML = "<li>Er zijn nog geen sponsoren.</li>";
+        }
     }
 
     logoInput?.addEventListener("change", async () => {
         const file = logoInput.files?.[0];
         if (!file) return;
+
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
             error.textContent = "Kies een PNG-, JPG- of WebP-afbeelding.";
             logoInput.value = "";
             return;
         }
+
         selectedLogo = await readImage(file);
         updatePreview();
     });
@@ -304,18 +473,25 @@ async function initialiseerSponsorbeheer() {
     });
 
     addButton.addEventListener("click", () => openForm());
-    document.querySelector("#sponsor-annuleren")?.addEventListener("click", () => dialog.close());
+    document.querySelector("#sponsor-annuleren")?.addEventListener(
+        "click",
+        () => dialog.close()
+    );
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
 
         const validWebsite = websiteAdres(website.value.trim());
+
         if (website.value.trim() && !validWebsite) {
-            website.setCustomValidity("Gebruik een URL met http:// of https://.");
+            website.setCustomValidity(
+                "Gebruik een URL met http:// of https://."
+            );
             website.reportValidity();
             return;
         }
+
         website.setCustomValidity("");
         submit.disabled = true;
 
@@ -327,7 +503,9 @@ async function initialiseerSponsorbeheer() {
                 logo: selectedLogo
             });
             dialog.close();
-            status.textContent = editing ? "Sponsor bijgewerkt." : "Sponsor toegevoegd.";
+            status.textContent = editing
+                ? "Sponsor bijgewerkt."
+                : "Sponsor toegevoegd.";
             await renderList();
         } catch (saveError) {
             error.textContent = saveError.message;
@@ -340,7 +518,8 @@ async function initialiseerSponsorbeheer() {
         await renderList();
     } catch (error) {
         status.textContent = error.message;
-        list.innerHTML = `<li class="load-error">${escapeHtml(error.message)}</li>`;
+        list.innerHTML =
+            `<li class="load-error">${escapeHtml(error.message)}</li>`;
     }
 }
 
@@ -360,17 +539,13 @@ async function slaContactgegevensOp(id, values) {
         beschikbaarheid: values.beschikbaarheid.trim()
     };
 
-    const response = await fetch(id ? `${CONTACTGEGEVENS_URL}/${id}` : CONTACTGEGEVENS_URL, {
-        method: id ? "PUT" : "POST",
-        headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) throw new Error(await response.text() || "Contactgegevens konden niet worden opgeslagen.");
-    return response.status === 204 ? payload : response.json();
+    return apiRequest(
+        id ? `${CONTACTGEGEVENS_URL}/${id}` : CONTACTGEGEVENS_URL,
+        {
+            method: id ? "PUT" : "POST",
+            body: JSON.stringify(payload)
+        }
+    ).then(result => result ?? payload);
 }
 
 async function initialiseerContactgegevens() {
@@ -386,6 +561,7 @@ async function initialiseerContactgegevens() {
 
     try {
         const data = await laadContactgegevens();
+
         if (data) {
             id = data.contactgegevensId ?? data.id ?? null;
             email.value = data.emailadres ?? "";
@@ -401,6 +577,7 @@ async function initialiseerContactgegevens() {
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
+
         submit.disabled = true;
         status.textContent = "Contactgegevens opslaan...";
         status.className = "contactgegevens-status";
@@ -411,6 +588,7 @@ async function initialiseerContactgegevens() {
                 telefoonnummer: phone.value,
                 beschikbaarheid: availability.value
             });
+
             id = saved?.contactgegevensId ?? saved?.id ?? id;
             status.textContent = "Contactgegevens opgeslagen.";
         } catch (error) {

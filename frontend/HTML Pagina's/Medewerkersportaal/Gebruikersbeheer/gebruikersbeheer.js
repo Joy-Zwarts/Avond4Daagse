@@ -1,32 +1,257 @@
-import { showMessage } from '../voorbeeldgegevens.js';
-import { controleerPersoon, laadPersonen } from './gebruikersgegevens.js';
+const API_ROOT = String(
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
 
-const search = document.querySelector('#search');
-const suggestions = document.querySelector('#suggestions');
-const list = document.querySelector('#users');
-const form = document.querySelector('#new-user');
-const add = document.querySelector('#add-user');
+const API_BASE_URL = `${API_ROOT}/api`;
+const MEDEWERKERSACCOUNTS_URL = `${API_BASE_URL}/Medewerkersaccounts`;
+const ACCOUNTS_URL = `${API_BASE_URL}/Accounts`;
+
+const search = document.querySelector("#search");
+const suggestions = document.querySelector("#suggestions");
+const list = document.querySelector("#users");
+const form = document.querySelector("#new-user");
+const add = document.querySelector("#add-user");
+const empty = document.querySelector("#empty");
+const message = document.querySelector("#message");
+const dialog = document.querySelector("#person-dialog");
+const frame = document.querySelector("#person-page");
+
 let people = [];
 let matches = [];
 let active = -1;
 let selectedId = null;
-const dialog = document.querySelector('#person-dialog');
-const frame = document.querySelector('#person-page');
 
-dialog.addEventListener('close', () => {
-    frame.removeAttribute('src');
-    if (selectedId) {
-        const selected = people.find(person => person.id === selectedId);
-        selectedId = selected?.id ?? null;
-        search.value = selected?.fullname ?? '';
+function getAuthentication() {
+    const localAccessToken = localStorage.getItem("accessToken");
+
+    if (localAccessToken) {
+        return {
+            accessToken: localAccessToken,
+            refreshToken: localStorage.getItem("refreshToken"),
+            storage: localStorage
+        };
     }
-    render(false);
-});
+
+    const sessionAccessToken = sessionStorage.getItem("accessToken");
+
+    if (sessionAccessToken) {
+        return {
+            accessToken: sessionAccessToken,
+            refreshToken: sessionStorage.getItem("refreshToken"),
+            storage: sessionStorage
+        };
+    }
+
+    return null;
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = "../inlogpaginaMedewerkers.html";
+}
+
+async function refreshAccessToken() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.refreshToken) {
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_ROOT}/auth/refresh`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                refreshToken: authentication.refreshToken
+            })
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const result = await response.json();
+
+        if (!result.accessToken) {
+            return false;
+        }
+
+        authentication.storage.setItem("accessToken", result.accessToken);
+
+        if (result.refreshToken) {
+            authentication.storage.setItem("refreshToken", result.refreshToken);
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function apiRequest(path, options = {}, retry = true) {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
+    const requestOptions = { ...options };
+    const isFormData = requestOptions.body instanceof FormData;
+
+    requestOptions.headers = {
+        Accept: "application/json",
+        Authorization: `Bearer ${authentication.accessToken}`,
+        ...(isFormData || !requestOptions.body
+            ? {}
+            : { "Content-Type": "application/json" }),
+        ...(options.headers ?? {})
+    };
+
+    const response = await fetch(`${API_BASE_URL}${path}`, requestOptions);
+
+    if (response.status === 401 && retry) {
+        if (await refreshAccessToken()) {
+            return apiRequest(path, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error("Je hebt geen toestemming om gebruikers te beheren.");
+    }
+
+    const text = await response.text();
+    let data = null;
+
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch {
+        // De API gaf gewone tekst terug.
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data?.detail ||
+            data?.title ||
+            data?.message ||
+            text ||
+            `API-fout (${response.status}).`
+        );
+    }
+
+    return response.status === 204 ? null : data;
+}
+
+function escapeHtml(value = "") {
+    return String(value ?? "").replace(/[&<>\"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function firstValue(object, ...keys) {
+    for (const key of keys) {
+        const value = object?.[key];
+        if (value !== undefined && value !== null && String(value).trim()) {
+            return value;
+        }
+    }
+
+    return "";
+}
+
+function normalizeRoles(value) {
+    const roles = Array.isArray(value)
+        ? value
+        : Array.isArray(value?.rollen)
+            ? value.rollen
+            : Array.isArray(value?.identityRollen)
+                ? value.identityRollen
+                : [];
+
+    return roles
+        .map(role => typeof role === "string"
+            ? role
+            : role?.rolTitel ?? role?.RolTitel ?? role?.name ?? role?.Name ?? "")
+        .filter(Boolean);
+}
+
+function normalizeEmployee(item, accountFallback = {}) {
+    const account = item?.account ?? item?.Account ?? accountFallback ?? {};
+    const accountId = Number(
+        firstValue(item, "accountId", "AccountId") ||
+        firstValue(account, "accountId", "AccountId", "id", "Id")
+    );
+
+    const voornaam = firstValue(account, "voornaam", "Voornaam");
+    const achternaam = firstValue(account, "achternaam", "Achternaam");
+    const fullname = [voornaam, achternaam].filter(Boolean).join(" ") ||
+        firstValue(item, "fullname", "naam", "Naam", "username", "Username") ||
+        `Medewerker ${accountId || "onbekend"}`;
+
+    return {
+        id: accountId,
+        accountId,
+        username: firstValue(account, "username", "Username") ||
+            firstValue(item, "username", "Username"),
+        fullname,
+        email: firstValue(account, "emailadres", "Emailadres", "email", "Email") ||
+            firstValue(item, "emailadres", "Emailadres", "email", "Email"),
+        role: normalizeRoles(item?.rollen ?? item?.Roles ?? account?.rollen)[0] ||
+            firstValue(item, "functie", "Functie", "role", "Role") ||
+            "Geen rol",
+        roles: normalizeRoles(item?.rollen ?? item?.Roles ?? account?.rollen),
+        birthdate: firstValue(account, "geboortedatum", "Geboortedatum") || "",
+        address: firstValue(account, "adres", "Adres") || "",
+        phone: firstValue(account, "telefoonnummer", "Telefoonnummer") || "",
+        photo: firstValue(item, "profielfoto", "Profielfoto") ||
+            firstValue(account, "profielfoto", "Profielfoto") ||
+            null,
+        account,
+        raw: item
+    };
+}
+
+function profilePhotoUrl(photoPath) {
+    if (!photoPath) return "";
+    const url = /^https?:\/\//i.test(photoPath)
+        ? photoPath
+        : `${API_ROOT}${photoPath.startsWith("/") ? photoPath : `/${photoPath}`}`;
+
+    return `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
+}
+
+function showMessage(text, isError = false) {
+    if (!message) return;
+    message.textContent = text;
+    message.className = isError ? "error" : "success";
+}
 
 function closeSuggestions() {
     suggestions.hidden = true;
-    search.setAttribute('aria-expanded', 'false');
-    search.removeAttribute('aria-activedescendant');
+    search.setAttribute("aria-expanded", "false");
+    search.removeAttribute("aria-activedescendant");
     active = -1;
 }
 
@@ -37,119 +262,286 @@ function choose(person) {
     search.focus();
 }
 
-function render(showSuggestions) {
-    const term = search.value.trim().toLocaleLowerCase('nl');
-    matches = people.filter(person => selectedId ? person.id === selectedId :
-        [person.fullname, person.username, person.role, person.email].join(' ').toLocaleLowerCase('nl').includes(term));
+function render(showSuggestionItems) {
+    const term = search.value.trim().toLocaleLowerCase("nl");
+
+    matches = people.filter(person => selectedId
+        ? person.id === selectedId
+        : [person.fullname, person.username, person.role, person.email]
+            .join(" ")
+            .toLocaleLowerCase("nl")
+            .includes(term));
+
     list.replaceChildren();
     suggestions.replaceChildren();
     closeSuggestions();
-    document.querySelector('#empty').hidden = matches.length > 0;
+    empty.hidden = matches.length > 0;
+
     for (const person of matches) {
-        const row = document.createElement('article');
-        row.className = 'card shadow user-row';
-        const icon = document.createElement('span');
-        icon.className = 'user-icon';
-        icon.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
-        const name = document.createElement('span');
-        name.className = 'user-name';
+        const row = document.createElement("article");
+        row.className = "card shadow user-row";
+
+        const icon = document.createElement("span");
+        icon.className = "user-icon";
+
+        if (person.photo) {
+            const image = document.createElement("img");
+            image.src = profilePhotoUrl(person.photo);
+            image.alt = `Profielfoto van ${person.fullname}`;
+            image.className = "user-photo";
+            image.addEventListener("error", () => {
+                icon.replaceChildren();
+                icon.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
+            });
+            icon.append(image);
+        } else {
+            icon.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
+        }
+
+        const name = document.createElement("span");
+        name.className = "user-name";
         name.textContent = person.fullname;
-        const role = document.createElement('span');
-        role.className = 'role';
+
+        const role = document.createElement("span");
+        role.className = "role";
         role.textContent = person.role;
-        const link = document.createElement('a');
-        link.className = 'button view';
-        link.textContent = 'Bekijken';
-        link.href = 'gebruikersbeheerViewPopup.html?user=' + encodeURIComponent(person.id);
-        link.addEventListener('click', event => {
+
+        const link = document.createElement("a");
+        link.className = "button view";
+        link.textContent = "Bekijken";
+        link.href = `gebruikersbeheerViewPopup.html?user=${encodeURIComponent(person.id)}`;
+        link.addEventListener("click", event => {
             event.preventDefault();
-            frame.personen = people;
+            selectedId = person.id;
             frame.src = link.href;
             dialog.showModal();
         });
+
         row.append(icon, name, role, link);
         list.append(row);
-        if (showSuggestions && term) {
-            const option = document.createElement('li');
-            option.id = 'suggestie-' + person.id;
-            option.setAttribute('role', 'option');
-            option.setAttribute('aria-selected', 'false');
-            option.textContent = person.fullname + ' (' + person.username + ') · ' + person.role;
-            option.addEventListener('click', () => choose(person));
+
+        if (showSuggestionItems && term) {
+            const option = document.createElement("li");
+            option.id = `suggestie-${person.id}`;
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.textContent =    `${person.fullname} (${person.email || "geen e-mailadres"}) · ${person.role}`;
+            option.addEventListener("click", () => choose(person));
             suggestions.append(option);
         }
     }
+
     suggestions.hidden = !suggestions.childElementCount;
-    search.setAttribute('aria-expanded', String(!suggestions.hidden));
+    search.setAttribute("aria-expanded", String(!suggestions.hidden));
 }
 
-search.addEventListener('input', () => {
-    selectedId = null;
-    render(true);
-});
-search.addEventListener('keydown', event => {
-    if (event.key === 'Escape') return closeSuggestions();
-    if (event.key === 'Enter' && !suggestions.hidden) {
-        event.preventDefault();
-        return choose(matches[Math.max(0, active)]);
+async function laadMedewerkersaccounts() {
+    const result = await apiRequest("/Medewerkersaccounts");
+
+    if (!Array.isArray(result)) {
+        throw new Error("De API gaf geen lijst met medewerkersaccounts terug.");
     }
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !search.value.trim()) return;
+
+    let accounts = [];
+
+    try {
+        const accountResult = await apiRequest("/Accounts");
+        accounts = Array.isArray(accountResult) ? accountResult : [];
+    } catch {
+        // Het medewerkersendpoint bevat normaal al de gekoppelde accountdata.
+    }
+
+    people = result
+        .filter(item => Number(firstValue(item, "accountId", "AccountId")) > 0)
+        .map(item => {
+            const accountId = Number(firstValue(item, "accountId", "AccountId"));
+            const fallback = accounts.find(account => Number(
+                firstValue(account, "accountId", "AccountId", "id", "Id")
+            ) === accountId);
+            return normalizeEmployee(item, fallback);
+        })
+        .filter(person => person.id);
+}
+
+async function createEmployee(event) {
     event.preventDefault();
-    if (suggestions.hidden) render(true);
-    if (!matches.length) return;
-    active = event.key === 'ArrowDown' ? (active + 1) % matches.length : (active <= 0 ? matches.length : active) - 1;
-    const option = suggestions.children[active];
-    for (const child of suggestions.children) child.setAttribute('aria-selected', String(child === option));
-    search.setAttribute('aria-activedescendant', option.id);
-    option.scrollIntoView({ block: 'nearest' });
-});
-document.addEventListener('click', event => {
-    if (!event.target.closest('#search-area')) closeSuggestions();
-});
-search.addEventListener('keydown', event => { if (event.key === 'Tab') closeSuggestions(); });
+
+    const fields = form.elements;
+    const naam = fields.username.value.trim();
+    const wachtwoord = fields.OTP.value.trim();
+    const emailadres = fields.email.value.trim();
+    const personeelsnummer = fields.personeelsnummer.value.trim();
+    const rolId = Number(fields.roleId.value);
+
+    if (!naam || !wachtwoord || !emailadres ||
+        !personeelsnummer || !rolId) {
+        showMessage("Vul alle verplichte velden in.", true);
+        return;
+    }
+
+    const naamdelen = naam.split(/\s+/);
+    const voornaam = naamdelen.shift();
+    const achternaam = naamdelen.join(" ") || voornaam;
+
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+
+    try {
+        const registratie = await apiRequest(
+            "/account-registrations",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    Voornaam: voornaam,
+                    Achternaam: achternaam,
+                    Emailadres: emailadres,
+                    Wachtwoord: wachtwoord,
+                    Geboortedatum: null,
+                    Woonplaats: null,
+                    Telefoonnummer: null
+                })
+            }
+        );
+
+        const accountId = registratie.accountId;
+
+        if (!accountId) {
+            throw new Error(
+                "De accountregistratie gaf geen accountId terug."
+            );
+        }
+
+        await apiRequest("/Medewerkersaccounts", {
+            method: "POST",
+            body: JSON.stringify({
+                accountId,
+                personeelsnummer,
+                profielfoto: ""
+            })
+        });
+
+        await apiRequest(
+            `/Medewerkersaccounts/${accountId}/rollen/${rolId}`,
+            {
+                method: "POST"
+            }
+        );
+
+        form.reset();
+        toggleForm(false);
+        await load();
+        showMessage(`${naam} is toegevoegd.`);
+    } catch (error) {
+        showMessage(
+            `Gebruiker opslaan mislukt: ${error.message}`,
+            true
+        );
+    } finally {
+        submit.disabled = false;
+    }
+}
 
 function toggleForm(open) {
     form.hidden = !open;
-    add.setAttribute('aria-expanded', String(open));
-    if (open) form.elements.username.focus();
-    else {
+    add.setAttribute("aria-expanded", String(open));
+
+    if (open) {
+        form.elements.username.focus();
+    } else {
         form.reset();
         add.focus();
     }
 }
-add.addEventListener('click', () => toggleForm(form.hidden));
-document.querySelector('#cancel-user').addEventListener('click', () => toggleForm(false));
 
-form.addEventListener('submit', event => {
+search.addEventListener("input", () => {
+    selectedId = null;
+    render(true);
+});
+
+search.addEventListener("keydown", event => {
+    if (event.key === "Escape" || event.key === "Tab") {
+        closeSuggestions();
+        return;
+    }
+
+    if (event.key === "Enter" && !suggestions.hidden) {
+        event.preventDefault();
+        choose(matches[Math.max(0, active)]);
+        return;
+    }
+
+    if (!["ArrowDown", "ArrowUp"].includes(event.key) || !search.value.trim()) {
+        return;
+    }
+
     event.preventDefault();
+
+    if (suggestions.hidden) render(true);
+    if (!matches.length) return;
+
+    active = event.key === "ArrowDown"
+        ? (active + 1) % matches.length
+        : (active <= 0 ? matches.length : active) - 1;
+
+    const option = suggestions.children[active];
+
+    for (const child of suggestions.children) {
+        child.setAttribute("aria-selected", String(child === option));
+    }
+
+    search.setAttribute("aria-activedescendant", option.id);
+    option.scrollIntoView({ block: "nearest" });
+});
+
+document.addEventListener("click", event => {
+    if (!event.target.closest("#search-area")) {
+        closeSuggestions();
+    }
+});
+
+add.addEventListener("click", () => toggleForm(form.hidden));
+document.querySelector("#cancel-user")?.addEventListener(
+    "click",
+    () => toggleForm(false)
+);
+form.addEventListener("submit", createEmployee);
+
+dialog?.addEventListener("close", async () => {
+    frame.removeAttribute("src");
+
+    selectedId = null;
+    search.value = "";
+    matches = [];
+
     try {
-        const fields = form.elements;
-        const person = {
-            id: crypto.randomUUID(), username: fields.username.value.trim(), fullname: fields.fullname.value.trim(),
-            email: fields.email.value.trim(), role: fields.role.value, birthdate: '', address: '', phone: '',
-            photo: null, certificates: []
-        };
-        controleerPersoon(people, person);
-        people.push(person);
-        search.value = '';
-        selectedId = null;
-        toggleForm(false);
+        await laadMedewerkersaccounts();
         render(false);
-        showMessage(person.fullname + ' is tijdelijk toegevoegd.');
     } catch (error) {
-        showMessage(error.message, true);
+        showMessage(
+            `Medewerkersaccounts laden mislukt: ${error.message}`,
+            true
+        );
     }
 });
 
 async function load() {
     add.disabled = true;
+    showMessage("Medewerkersaccounts laden...");
+
     try {
-        people = await laadPersonen();
+        await laadMedewerkersaccounts();
         render(false);
         add.disabled = false;
-        if (new URLSearchParams(location.search).has('nieuw')) toggleForm(true);
+        showMessage("");
+
+        if (new URLSearchParams(location.search).has("nieuw")) {
+            toggleForm(true);
+        }
     } catch (error) {
-        showMessage(error.message, true);
+        add.disabled = false;
+        showMessage(`Medewerkersaccounts laden mislukt: ${error.message}`, true);
+        list.innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
     }
 }
+
 load();

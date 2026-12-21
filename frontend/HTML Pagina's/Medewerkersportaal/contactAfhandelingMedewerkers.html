@@ -3,24 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact | Avond4daagse Berkel en Rodenrijs en Bergschenhoek</title>
-    <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
-    <script>
-        window.AVOND4DAAGSE_API_BASE_URL ||= "http://localhost:8080";
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <script>
-        emailjs.init({
-            publicKey: "vPZDYAkt-J94cK28e"
-        });
-    </script>
-    <script type="module" src="contactAfhandelingMedewerkers.js"></script>
+    <title>Contact | Avond4Daagse Berkel en Rodenrijs en Bergschenhoek</title>
+
     <link rel="stylesheet" href="contactAfhandelingMedewerkers.css">
+    <script src="https://kit.fontawesome.com/ac06c0bab5.js" crossorigin="anonymous"></script>
 </head>
 <body>
     <header>
         <div class="topbar">
-            <a class="logo" href="bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard">
+            <a class="logo" href="../bestuurdersdashboard.html" aria-label="Naar bestuurdersdashboard">
                 <img src="../Images/avond4daagseLogo.png" alt="Avond4Daagse logo">
             </a>
 
@@ -28,11 +19,13 @@
                 <span class="icon">
                     <i class="fa-solid fa-users" aria-hidden="true"></i>
                 </span>
-                <strong>Avond4daagse Berkel en Rodenrijs en Bergschenhoek Medewerkersportaal</strong>
+                <strong>Avond4Daagse Berkel en Rodenrijs en Bergschenhoek Medewerkersportaal</strong>
             </div>
 
-            <a class="account" href="persoonlijkeAccountpaginaMedewerkers.html">
-                <span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
+            <a class="account" href="../persoonlijkeAccountpaginaMedewerkers.html">
+                <span class="accountButton">
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                </span>
                 <strong>Account</strong>
             </a>
         </div>
@@ -53,16 +46,23 @@
 
     <section class="page-head">
         <h1>Contact</h1>
-        <p>Hier worden ingezonden vragen van deelnemers verwerkt</p>
+        <p>Hier worden ingezonden vragen van deelnemers verwerkt.</p>
     </section>
 
     <main class="container">
-        <section class="card contact">
+        <section class="card contact" aria-label="Contactaanvragen">
             <div class="talk-layout">
-                <div id="conversationList" aria-label="Contactaanvragen"><p class="threads">Contactaanvragen laden...</p></div>
-                <div id="conversationChatbox" aria-live="polite">Selecteer een contactaanvraag.</div>
+                <div id="conversationList" aria-label="Contactaanvragen">
+                    <p class="threads">Contactaanvragen laden...</p>
+                </div>
+                <div id="conversationChatbox" aria-live="polite">
+                    Selecteer een contactaanvraag.
+                </div>
             </div>
         </section>
     </main>
+
+    <script src="accountNavbar.js"></script>
+    <script type="module" src="contactAfhandelingMedewerkers.js"></script>
 </body>
 </html>

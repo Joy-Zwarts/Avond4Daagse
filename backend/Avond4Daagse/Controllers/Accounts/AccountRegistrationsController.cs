@@ -89,6 +89,6 @@ public sealed record RegisterAccountRequest(
     string Achternaam,
     string Emailadres,
     string Wachtwoord,
-    DateOnly Geboortedatum,
+    DateOnly? Geboortedatum,
     string? Woonplaats,
     string? Telefoonnummer);

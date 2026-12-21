@@ -1,7 +1,11 @@
 const GOOGLE_MAPS_API_KEY =
     "AIzaSyAMvyVnmeVLrnbToSkyje2rToL5VMhIfAI";
 
-const API_BASE_URL = "http://localhost:8080/api";
+const API_ROOT = String(
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
+
+const API_URL = `${API_ROOT}/api`;
 const TOTAL_EVENINGS = 4;
 
 let selectedEvening = 1;
@@ -20,26 +24,158 @@ function escapeHtml(value = "") {
         .replaceAll("'", "&#039;");
 }
 
-async function apiRequest(url, options = {}) {
+function getAuthentication() {
+    const localAccessToken = localStorage.getItem("accessToken");
+
+    if (localAccessToken) {
+        return {
+            accessToken: localAccessToken,
+            refreshToken: localStorage.getItem("refreshToken"),
+            storage: localStorage
+        };
+    }
+
+    const sessionAccessToken = sessionStorage.getItem("accessToken");
+
+    if (sessionAccessToken) {
+        return {
+            accessToken: sessionAccessToken,
+            refreshToken: sessionStorage.getItem("refreshToken"),
+            storage: sessionStorage
+        };
+    }
+
+    return null;
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = "inlogpaginaMedewerkers.html";
+}
+
+async function refreshAccessToken() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.refreshToken) {
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_ROOT}/auth/refresh`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                refreshToken: authentication.refreshToken
+            })
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const result = await response.json();
+
+        if (!result.accessToken) {
+            return false;
+        }
+
+        authentication.storage.setItem("accessToken", result.accessToken);
+
+        if (result.refreshToken) {
+            authentication.storage.setItem("refreshToken", result.refreshToken);
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function apiRequest(url, options = {}, retry = true) {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
     const requestOptions = { ...options };
     const isFormData = requestOptions.body instanceof FormData;
 
     requestOptions.headers = {
-        ...(isFormData ? {} : { "Content-Type": "application/json" }),
+        Accept: "application/json",
+        Authorization: `Bearer ${authentication.accessToken}`,
+        ...(isFormData || !requestOptions.body
+            ? {}
+            : { "Content-Type": "application/json" }),
         ...(options.headers ?? {})
     };
 
-    const response = await fetch(`${API_BASE_URL}${url}`, requestOptions);
+    const response = await fetch(`${API_URL}${url}`, requestOptions);
 
-    if (!response.ok) {
-        const message = await response.text();
-        throw new Error(`${options.method ?? "GET"} ${url} mislukt (${response.status}): ${message}`);
+    if (response.status === 401 && retry) {
+        const refreshed = await refreshAccessToken();
+
+        if (refreshed) {
+            return apiRequest(url, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
     }
 
-    if (response.status === 204) return null;
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error(
+            "Je hebt geen toestemming om deze actie uit te voeren."
+        );
+    }
+
+    if (!response.ok) {
+        const responseText = await response.text();
+        let message = responseText;
+
+        try {
+            const parsed = JSON.parse(responseText);
+            message =
+                parsed.detail ??
+                parsed.title ??
+                parsed.message ??
+                (typeof parsed === "string" ? parsed : responseText);
+        } catch {
+            // De API gaf gewone tekst terug.
+        }
+
+        throw new Error(
+            `${options.method ?? "GET"} ${url} mislukt (${response.status}): ${
+                message || "Onbekende API-fout."
+            }`
+        );
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
 
     const contentType = response.headers.get("content-type") ?? "";
-    return contentType.includes("application/json") ? response.json() : null;
+
+    return contentType.includes("application/json")
+        ? response.json()
+        : null;
 }
 
 function getRouteObject(apiRoute) {
@@ -972,7 +1108,7 @@ async function loadAndRenderRoutes() {
             container.innerHTML = `
                 <p class="apiError">
                     De routes konden niet worden geladen. Controleer of de API draait op
-                    <code>${escapeHtml(API_BASE_URL)}</code>.
+                    <code>${escapeHtml(API_URL)}</code>.
                 </p>
             `;
         }

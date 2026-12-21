@@ -12,9 +12,11 @@ public class Taak
 
     public string Beschrijving { get; set; } = string.Empty;
 
+    // Dit bevat datum én tijd en moet UTC zijn bij het opslaan.
     public DateTime DatumAanmaak { get; set; }
 
-    public DateTime? DatumDeadline { get; set; }
+    // Alleen een datum, zonder tijdzone.
+    public DateOnly? DatumDeadline { get; set; }
 
     public bool Afgevinkt { get; set; }
 

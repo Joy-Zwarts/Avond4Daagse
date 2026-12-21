@@ -3,12 +3,131 @@ const REQUESTS_URL = `${API_BASE_URL}/SchoolaccountAanvragen`;
 
 const requestBody = document.querySelector("#request-table-body");
 const requestMessage = document.querySelector("#request-message");
-const refreshButton = document.querySelector("#refresh-requests");  
+const refreshButton = document.querySelector("#refresh-requests");
+
+function getAccessToken() {
+    return localStorage.getItem("accessToken")
+        ?? sessionStorage.getItem("accessToken");
+}
+
+function getRefreshToken() {
+    return localStorage.getItem("refreshToken")
+        ?? sessionStorage.getItem("refreshToken");
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = "../inlogpaginaMedewerkers.html";
+}
+
+async function refreshAccessToken() {
+    const refreshToken = getRefreshToken();
+
+    if (!refreshToken) {
+        return false;
+    }
+
+    const storage = localStorage.getItem("refreshToken")
+        ? localStorage
+        : sessionStorage;
+
+    const response = await fetch(
+        "http://localhost:8080/auth/refresh",
+        {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ refreshToken })
+        }
+    );
+
+    if (!response.ok) {
+        return false;
+    }
+
+    const result = await response.json();
+    storage.setItem("accessToken", result.accessToken);
+
+    if (result.refreshToken) {
+        storage.setItem("refreshToken", result.refreshToken);
+    }
+
+    return true;
+}
+
+async function apiRequest(path, options = {}, retry = true) {
+    const token = getAccessToken();
+
+    if (!token) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            ...(options.body
+                ? { "Content-Type": "application/json" }
+                : {}),
+            ...(options.headers ?? {})
+        },
+        cache: options.cache ?? "no-store"
+    });
+
+    if (response.status === 401 && retry) {
+        const refreshed = await refreshAccessToken();
+
+        if (refreshed) {
+            return apiRequest(path, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error(
+            "Je hebt geen toestemming om deze actie uit te voeren."
+        );
+    }
+
+    if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+            errorText || `API-fout (${response.status}).`
+        );
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    return response.json();
+}
 
 function formatRequestDate(value) {
-    if (!value) return "—";
+    if (!value) {
+        return "—";
+    }
 
-    return new Date(value).toLocaleDateString("nl-NL", {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleDateString("nl-NL", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric"
@@ -63,7 +182,6 @@ function renderSchoolRequests(aanvragen) {
 
     aanvragen.forEach(aanvraag => {
         const row = document.createElement("tr");
-
         const account = aanvraag.schoolaccount;
         const persoon = account?.account;
         const school = account?.school;
@@ -105,33 +223,13 @@ async function loadSchools() {
     }
 
     try {
-        const [
-            schoolsResponse,
-            groupsResponse,
-            classesResponse,
-            childrenResponse
-        ] = await Promise.all([
-            fetch(`${API_BASE_URL}/Scholen`),
-            fetch(`${API_BASE_URL}/Groepen`),
-            fetch(`${API_BASE_URL}/Klassen`),
-            fetch(`${API_BASE_URL}/Kinderen`)
-        ]);
-
-        if (
-            !schoolsResponse.ok ||
-            !groupsResponse.ok ||
-            !classesResponse.ok ||
-            !childrenResponse.ok
-        ) {
-            throw new Error(
-                "De schoolgegevens konden niet uit de API worden geladen."
-            );
-        }
-
-        const schools = await schoolsResponse.json();
-        const groups = await groupsResponse.json();
-        const classes = await classesResponse.json();
-        const children = await childrenResponse.json();
+        const [schools, groups, classes, children] =
+            await Promise.all([
+                apiRequest("/Scholen"),
+                apiRequest("/Groepen"),
+                apiRequest("/Klassen"),
+                apiRequest("/Kinderen")
+            ]);
 
         const schoolsWithChildren = schools.map(school => {
             const schoolGroups = groups.filter(
@@ -196,7 +294,7 @@ async function loadSchools() {
 
         container.innerHTML = `
             <div class="error">
-                De schoolgegevens konden niet uit de backend worden geladen.
+                ${escapeHtml(error.message)}
             </div>
         `;
     }
@@ -260,50 +358,32 @@ function createSchoolCard(school) {
                     </thead>
 
                     <tbody>
-                        ${
-                            rows ||
-                            `
+                        ${rows || `
                             <tr>
                                 <td colspan="7">
                                     Geen kinderen gevonden.
                                 </td>
                             </tr>
-                            `
-                        }
+                        `}
                     </tbody>
                 </table>
             </div>
         </article>
     `;
-} 
+}
 
 async function loadSchoolRequests() {
     requestMessage.textContent = "Aanmeldingen laden...";
 
     try {
-        const response = await fetch(
-            `${API_BASE_URL}/SchoolaccountAanvragen/openstaand`,
-            {
-                headers: {
-                    Accept: "application/json"
-                },
-                cache: "no-store"
-            }
+        const aanvragen = await apiRequest(
+            "/SchoolaccountAanvragen/openstaand"
         );
-
-        if (!response.ok) {
-            throw new Error(
-                `Aanmeldingen konden niet worden geladen (${response.status}).`
-            );
-        }
-
-        const aanvragen = await response.json();
 
         renderSchoolRequests(aanvragen);
         requestMessage.textContent = "";
     } catch (error) {
         console.error(error);
-
         requestMessage.textContent = error.message;
         requestBody.replaceChildren();
     }
@@ -318,27 +398,19 @@ async function updateSchoolRequest(id, actie) {
         return;
     }
 
-    const response = await fetch(
-        `${REQUESTS_URL}/${id}/${actie}`,
-        {
-            method: "POST",
-            headers: {
-                Accept: "application/json"
-            }
-        }
-    );
+    try {
+        await apiRequest(
+            `/SchoolaccountAanvragen/${id}/${actie}`,
+            { method: "POST" }
+        );
 
-    if (!response.ok) {
-        const message = await response.text();
-        requestMessage.textContent =
-            message || "De aanvraag kon niet worden verwerkt.";
-        return;
+        await loadSchoolRequests();
+    } catch (error) {
+        requestMessage.textContent = error.message;
     }
-
-    await loadSchoolRequests();
 }
 
 refreshButton?.addEventListener("click", loadSchoolRequests);
-loadSchoolRequests();
 
+loadSchoolRequests();
 loadSchools();

@@ -30,9 +30,12 @@ services:
       AdminSeed__Password: "${ADMIN_PASSWORD}"
       AdminSeed__Voornaam: "${ADMIN_VOORNAAM}"
       AdminSeed__Achternaam: "${ADMIN_ACHTERNAAM}"
+    volumes:
+      - profile_photos:/app/wwwroot/profile-photos
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  profile_photos:

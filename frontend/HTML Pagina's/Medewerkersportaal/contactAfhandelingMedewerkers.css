@@ -3,41 +3,76 @@
 }
 
 :root {
+    --dark: #3f4447;
     --green: #405624;
+    --green-dark: #30451b;
     --green-light: #dce2bd;
     --background: #f5f6f8;
     --line: #e5e8eb;
     --muted: #7b838c;
-    --white: #fff;
+    --white: #ffffff;
+    --tab-background: #f4f6f8;
     --ink: #172033;
+    --shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+    --shadow-hover: 0 7px 18px rgba(0, 0, 0, 0.14);
+    --transition: 0.2s ease;
 }
 
 html,
 body {
-    margin: 0;
+    width: 100%;
     min-height: 100%;
+    margin: 0;
+    overflow-x: hidden;
     background: var(--background);
-    color: #3f4447;
-    font: 12px Arial, sans-serif;
+}
+
+body {
+    color: var(--dark);
+    font: 12px/1.45 Arial, sans-serif;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
 }
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid #8ba64f;
+    outline-offset: 3px;
+}
+
+header,
+.topbar {
+    position: relative;
+    z-index: 10;
+    overflow: visible;
 }
 
 header {
     padding: 10px 38px 0;
     background: var(--white);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .topbar {
     display: grid;
     grid-template-columns: 230px 1fr auto;
     align-items: center;
-    gap: 30px;
     min-height: 58px;
+    gap: 30px;
+}
+
+.logo {
+    display: block;
+    width: 73px;
 }
 
 .logo img {
@@ -47,37 +82,145 @@ header {
 }
 
 .regioLabel {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 9px;
     color: var(--green);
     font-size: 14px;
-    font-weight: 700;
+}
+
+.icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    color: var(--white);
+    background: var(--green);
+    font-size: 13px;
+    box-shadow: 0 2px 5px rgba(64, 86, 36, 0.25);
 }
 
 .account {
+    position: relative;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 32px auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 8px;
     color: var(--green);
+    font-size: 10px;
     font-weight: 700;
-    text-decoration: none;
-}
-
-nav {
-    display: flex;
-    gap: 4px;
-    min-height: 36px;
-    overflow-x: auto;
-}
-
-nav a {
-    padding: 8px 11px;
-    color: #707981;
-    background: #f4f6f8;
-    border-radius: 8px 8px 0 0;
-    font-size: 9px;
-    text-decoration: none;
     white-space: nowrap;
 }
 
+.account:hover {
+    z-index: 30;
+    color: var(--green-dark);
+    transform: translateY(-1px);
+}
+
+.accountButton {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid var(--green);
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+    font-size: 16px;
+}
+
+.account > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+}
+
+.account-role {
+    position: absolute;
+    z-index: 40;
+    top: calc(50% + 13px);
+    left: 40px;
+    min-width: max-content;
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: #687078;
+    background: rgba(229, 232, 235, 0.95);
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.navbar-profile-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+}
+
+nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    min-height: 36px;
+    overflow-x: auto;
+    padding: 0 0 0 4px;
+}
+
+nav a {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    flex: 0 0 auto;
+    height: 25px;
+    min-height: 25px;
+    padding: 7px 11px 6px;
+    border: 1px solid transparent;
+    border-bottom: 4px solid var(--white);
+    border-radius: 9px 9px 0 0;
+    color: #707981;
+    background: var(--tab-background);
+    font-size: 9px;
+    line-height: normal;
+    white-space: nowrap;
+    transition: color var(--transition), background-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+nav a:hover {
+    z-index: 3;
+    color: var(--green);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
 nav a.active {
-    color: #3f4447;
+    z-index: 2;
+    height: 32px;
+    min-height: 32px;
+    border-color: var(--line);
+    border-bottom-color: var(--background);
+    color: var(--dark);
     font-weight: 700;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+    transform: none;
 }
 
 .page-head,
@@ -101,12 +244,16 @@ nav a.active {
     color: var(--muted);
 }
 
-.contact {
-    height: 620px;
-    overflow: hidden;
+.card {
     border: 1px solid var(--line);
     border-radius: 16px;
     background: var(--white);
+    box-shadow: var(--shadow);
+}
+
+.contact {
+    height: 620px;
+    overflow: hidden;
 }
 
 .talk-layout {
@@ -132,8 +279,8 @@ nav a.active {
     cursor: pointer;
 }
 
-.thread.selected,
-.thread:hover {
+.thread:hover,
+.thread.selected {
     background: var(--green-light);
 }
 
@@ -203,31 +350,25 @@ nav a.active {
     overflow-y: auto;
 }
 
-/* De inkomende vraag */
 #conversationChatbox .incoming-message {
     align-self: flex-start;
+    color: var(--ink);
+    background: #f0f3f6;
+    border-bottom-left-radius: 4px;
 }
 
-/* Container met antwoorden */
 #conversationChatbox #replyHistory {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 12px;
     width: 100%;
-    height: auto;
-    min-height: 0;
 }
 
-/* Beide bubbels hebben exact dezelfde basisvorm */
 #conversationChatbox .chat-message {
     display: block;
-    flex: 0 0 auto;
     width: fit-content;
     max-width: 75%;
-    min-width: 0;
-    height: auto;
-    min-height: 0;
     margin: 0;
     padding: 10px 14px;
     border-radius: 14px;
@@ -237,14 +378,6 @@ nav a.active {
     overflow-wrap: anywhere;
 }
 
-/* Inkomende vraag */
-#conversationChatbox .incoming-message {
-    color: var(--ink);
-    background: #f0f3f6;
-    border-bottom-left-radius: 4px;
-}
-
-/* Uitgaande reactie */
 #conversationChatbox .outgoing-message {
     color: var(--white);
     background: var(--green);
@@ -252,39 +385,17 @@ nav a.active {
 }
 
 #conversationChatbox .chat-message p {
-    display: block;
-    width: auto;
-    height: auto;
-    min-height: 0;
     margin: 0;
     padding: 0;
-    font-size: 12px;
-    line-height: 1.45;
 }
 
 #conversationChatbox .chat-message-meta {
     display: flex;
-    align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    width: auto;
-    height: auto;
-    min-height: 0;
     margin-top: 6px;
     font-size: 9px;
-    line-height: 1.2;
     opacity: .8;
-}
-
-#conversationChatbox .chat-message-meta button {
-    width: auto;
-    height: auto;
-    padding: 0;
-    border: 0;
-    color: inherit;
-    background: transparent;
-    font-size: 9px;
-    text-decoration: underline;
 }
 
 #conversationChatbox .reply {
@@ -318,10 +429,28 @@ nav a.active {
 
     .topbar {
         grid-template-columns: 70px 1fr;
+        gap: 16px;
     }
 
+    .logo,
     .logo img {
         width: 58px;
+    }
+
+    .regioLabel {
+        font-size: 11px;
+    }
+
+    .account {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+        margin-bottom: 8px;
+    }
+
+    nav {
+        margin: 0 -18px;
+        padding-left: 18px;
     }
 
     .page-head,
@@ -343,5 +472,26 @@ nav a.active {
 
     #conversationChatbox .chat-message {
         max-width: 85%;
+    }
+}
+
+@media (max-width: 450px) {
+    .regioLabel {
+        font-size: 10px;
+    }
+
+    .account {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }

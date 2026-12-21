@@ -22,6 +22,7 @@
         <span class="accountButton"><i class="fa-regular fa-user" aria-hidden="true"></i></span>
         <strong>Account</strong>
       </a>
+      <script src="accountNavbar.js"></script>
     </div>
     <nav aria-label="Hoofdnavigatie">
       <a href="bestuurdersdashboard.html">Bestuurdersdashboard</a>
@@ -38,10 +39,6 @@
   </header>
 
   <main class="container">
-    <div class="notice" aria-live="polite">
-      <strong>Mijn schema</strong>
-      <span>Beschikbare shifts worden geladen.</span>
-    </div>
     <section class="layout" aria-label="Agenda en taken">
       <div class="agenda" aria-live="polite"></div>
       <aside class="todo" aria-labelledby="todo-title"></aside>
@@ -49,7 +46,6 @@
     <section class="shifts-section" aria-labelledby="open-shifts-title">
       <div class="section-title">
         <h2 id="open-shifts-title">Openstaande shifts</h2>
-        <span>Schrijf je in om de shift aan jouw agenda toe te voegen.</span>
       </div>
       <div id="open-shifts" class="shift-list" aria-live="polite"></div>
     </section>

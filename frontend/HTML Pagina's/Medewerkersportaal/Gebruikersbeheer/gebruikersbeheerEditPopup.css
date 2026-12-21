@@ -562,3 +562,255 @@ dialog::backdrop {
         transition-duration: 0.01ms !important;
     }
 }
+
+
+.account {
+    position: relative;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 32px auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 8px;
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.account:hover {
+    z-index: 30;
+    color: var(--green-dark);
+    transform: translateY(-1px);
+}
+
+.accountButton {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    overflow: hidden;
+
+    border: 3px solid var(--green);
+    border-radius: 50%;
+    color: var(--green);
+    background: var(--green-light);
+    font-size: 16px;
+
+    transition:
+        color var(--transition),
+        background-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.account:hover .accountButton {
+    color: var(--white);
+    background: var(--green);
+    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.25);
+}
+
+.account > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+}
+
+.account-role {
+    position: absolute;
+    z-index: 40;
+    top: calc(50% + 13px);
+    left: 40px;
+
+    display: block;
+    min-width: max-content;
+    padding: 2px 7px;
+
+    border-radius: 5px;
+    color: #687078;
+    background: rgba(229, 232, 235, 0.95);
+    font-size: 9px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.navbar-profile-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.profile-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 155px;
+    width: 155px;
+    height: 155px;
+    overflow: hidden;
+    border: 4px solid var(--green-light);
+    border-radius: 50%;
+    color: var(--green);
+    background: #f1f3eb;
+    font-size: 70px;
+    box-shadow: 0 3px 10px rgba(64, 86, 36, 0.16);
+}
+
+.profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.certificate {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 10px 14px;
+    width: 100%;
+    min-height: 86px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+}
+
+.certificate strong {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    color: var(--green);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.certificate .badge {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    padding: 8px 14px;
+    border-radius: 18px;
+    font-size: 12px;
+    white-space: nowrap;
+    background-color: var(--green-light);
+}
+
+.certificate-link,
+.certificate-approve,
+.certificate-reject {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 105px;
+    min-height: 38px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.certificate-link {
+    grid-column: 3;
+    grid-row: 1;
+    border: 1px solid var(--green);
+    color: var(--white);
+    background: var(--green);
+    box-shadow: 0 3px 8px rgba(64, 86, 36, 0.2);
+}
+
+.certificate-link:hover {
+    background: var(--green-dark);
+}
+
+/* Goedkeuren onder het statuslabel */
+.certificate-approve {
+    grid-column: 2;
+    grid-row: 2;
+    border: 1px solid var(--green);
+    color: var(--green-dark);
+    background: var(--green-light);
+    box-shadow: var(--shadow);
+}
+
+.certificate-approve:hover {
+    color: var(--white);
+    background: var(--green);
+}
+
+/* Afkeuren onder de knop Bekijken */
+.certificate-reject {
+    grid-column: 3;
+    grid-row: 2;
+    border: 1px solid #d49a9e;
+    color: #51383a;
+    background: var(--white);
+    box-shadow: var(--shadow);
+}
+
+.certificate-reject:hover {
+    color: #452426;
+    background: #f8e5e6;
+    border-color: #c98288;
+}
+
+/* Mobiele weergave */
+@media (max-width: 600px) {
+    .certificate {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        gap: 8px;
+    }
+
+    .certificate strong {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .certificate .badge {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: start;
+    }
+
+    .certificate-link,
+    .certificate-approve,
+    .certificate-reject {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .certificate-link {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .certificate-approve {
+        grid-column: 2;
+        grid-row: 3;
+    }
+
+    .certificate-reject {
+        grid-column: 1 / -1;
+        grid-row: 4;
+    }
+}

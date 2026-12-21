@@ -27,6 +27,7 @@
                 </span>
                 <strong>Account</strong>
             </a>
+            <script src="../accountNavbar.js"></script>
         </div>
 
         <nav aria-label="Hoofdnavigatie">
@@ -56,7 +57,6 @@
                     <h1 data-user-title></h1>
 
                     <div class="form-grid">
-                        <label>Gebruikersnaam<input type="text" name="username" required disabled></label>
                         <label>Naam<input type="text" name="fullname" required disabled></label>
                         <label>E-mailadres<input type="email" name="email" required disabled></label>
                         <label>Geboortedatum<input type="date" name="birthdate" disabled></label>
@@ -90,11 +90,6 @@
 
         </form>
         <p id="message" class="status-message" role="status"></p>
-
-        <a class="back-button" href="gebruikersbeheer.html">
-            Terug naar overzicht
-            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-        </a>
     </main>
 
     <dialog id="dialog" aria-labelledby="dialog-title">
@@ -106,6 +101,6 @@
         </form>
     </dialog>
 
-    <script type="module" src="persoonAccountpaginaMedewerkers.js"></script>
+    <script type="module" src="gebruikersbeheerViewPopup.js"></script>
 </body>
 </html>

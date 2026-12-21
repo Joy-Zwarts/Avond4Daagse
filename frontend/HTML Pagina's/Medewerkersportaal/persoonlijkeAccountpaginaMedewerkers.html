@@ -27,6 +27,7 @@
                 </span>
                 <strong>Account</strong>
             </a>
+            <script src="accountNavbar.js"></script>
         </div>
 
         <nav aria-label="Hoofdnavigatie">
@@ -62,19 +63,35 @@
                     <h1 data-user-title></h1>
 
                     <div class="form-grid">
-                        <label>Gebruikersnaam<input type="text" name="username" required></label>
-                        <label>Naam<input type="text" name="fullname" required></label>
-                        <label>E-mailadres<input type="email" name="email" required></label>
-                        <label>Geboortedatum<input type="date" name="birthdate"></label>
-                        <label>Woonplaats<input type="text" name="address"></label>
-                        <label>Telefoonnummer<input type="tel" name="phone"></label>
-                        <label>Functie<select name="role" disabled>
-                            <option>Vrijwilliger</option>
-                            <option>Roostermaker</option>
-                            <option>Penningmeester</option>
-                            <option>Secretaris</option>
-                            <option>Routebeheerder</option>
-                        </select></label>
+                        <label>
+                            Naam
+                            <input type="text" name="fullname" required>
+                        </label>
+
+                        <label>
+                            E-mailadres
+                            <input type="email" name="email" readonly>
+                        </label>
+
+                        <label>
+                            Geboortedatum
+                            <input type="date" name="birthdate">
+                        </label>
+
+                        <label>
+                            Woonplaats
+                            <input type="text" name="address">
+                        </label>
+
+                        <label>
+                            Telefoonnummer
+                            <input type="tel" name="phone">
+                        </label>
+
+                        <label>
+                            Functie
+                            <select name="role" disabled></select>
+                        </label>
                     </div>
 
                     <div class="certificates" id="certificates"></div>
@@ -117,6 +134,6 @@
         </form>
     </dialog>
 
-    <script type="module" src="Gebruikersbeheer/persoonAccountpaginaMedewerkers.js"></script>
+    <script type="module" src="persoonAccountpaginaMedewerkers.js"></script>
 </body>
 </html>

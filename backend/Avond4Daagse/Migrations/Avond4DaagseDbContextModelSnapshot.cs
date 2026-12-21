@@ -47,12 +47,6 @@ namespace Avond4Daagse.Migrations
                     b.Property<Guid>("IdentityUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<int?>("MedewerkersaccountAccountId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("SchoolaccountAccountId")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Telefoonnummer")
                         .IsRequired()
                         .HasColumnType("text");
@@ -65,10 +59,6 @@ namespace Avond4Daagse.Migrations
 
                     b.HasIndex("IdentityUserId")
                         .IsUnique();
-
-                    b.HasIndex("MedewerkersaccountAccountId");
-
-                    b.HasIndex("SchoolaccountAccountId");
 
                     b.ToTable("Accounts");
                 });
@@ -1130,8 +1120,8 @@ namespace Avond4Daagse.Migrations
                     b.Property<DateTime>("DatumAanmaak")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("DatumDeadline")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly?>("DatumDeadline")
+                        .HasColumnType("date");
 
                     b.Property<int>("MedewerkersaccountId")
                         .HasColumnType("integer");
@@ -1332,21 +1322,11 @@ namespace Avond4Daagse.Migrations
                 {
                     b.HasOne("Avond4Daagse.Models.AuthIdentity.User", "IdentityUser")
                         .WithOne()
-                        .HasForeignKey("Avond4Daagse.Models.Account", "IdentityUserId");
-
-                    b.HasOne("Avond4Daagse.Models.Medewerkersaccount", "Medewerkersaccount")
-                        .WithMany()
-                        .HasForeignKey("MedewerkersaccountAccountId");
-
-                    b.HasOne("Avond4Daagse.Models.Schoolaccount", "Schoolaccount")
-                        .WithMany()
-                        .HasForeignKey("SchoolaccountAccountId");
+                        .HasForeignKey("Avond4Daagse.Models.Account", "IdentityUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("IdentityUser");
-
-                    b.Navigation("Medewerkersaccount");
-
-                    b.Navigation("Schoolaccount");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.ActiviteitToewijzing", b =>
@@ -1573,7 +1553,7 @@ namespace Avond4Daagse.Migrations
             modelBuilder.Entity("Avond4Daagse.Models.Medewerkersaccount", b =>
                 {
                     b.HasOne("Avond4Daagse.Models.Account", "Account")
-                        .WithOne()
+                        .WithOne("Medewerkersaccount")
                         .HasForeignKey("Avond4Daagse.Models.Medewerkersaccount", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1592,7 +1572,7 @@ namespace Avond4Daagse.Migrations
                     b.HasOne("Avond4Daagse.Models.Rol", "Rol")
                         .WithMany("MedewerkersaccountRollen")
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Medewerkersaccount");
@@ -1661,7 +1641,7 @@ namespace Avond4Daagse.Migrations
             modelBuilder.Entity("Avond4Daagse.Models.Schoolaccount", b =>
                 {
                     b.HasOne("Avond4Daagse.Models.Account", "Account")
-                        .WithOne()
+                        .WithOne("Schoolaccount")
                         .HasForeignKey("Avond4Daagse.Models.Schoolaccount", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1789,6 +1769,13 @@ namespace Avond4Daagse.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Avond4Daagse.Models.Account", b =>
+                {
+                    b.Navigation("Medewerkersaccount");
+
+                    b.Navigation("Schoolaccount");
                 });
 
             modelBuilder.Entity("Avond4Daagse.Models.Activiteit", b =>

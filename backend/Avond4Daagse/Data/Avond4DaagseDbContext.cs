@@ -92,8 +92,9 @@ public class Avond4DaagseDbContext
 
         modelBuilder.Entity<Medewerkersaccount>()
             .HasOne(m => m.Account)
-            .WithOne()
+            .WithOne(a => a.Medewerkersaccount)
             .HasForeignKey<Medewerkersaccount>(m => m.AccountId)
+            .OnDelete(DeleteBehavior.Cascade)
             .IsRequired();
 
         modelBuilder.Entity<Schoolaccount>()
@@ -101,7 +102,7 @@ public class Avond4DaagseDbContext
 
         modelBuilder.Entity<Schoolaccount>()
             .HasOne(s => s.Account)
-            .WithOne()
+            .WithOne(a => a.Schoolaccount)
             .HasForeignKey<Schoolaccount>(s => s.AccountId)
             .IsRequired();
 
@@ -133,12 +134,14 @@ public class Avond4DaagseDbContext
         modelBuilder.Entity<MedewerkersaccountRol>()
             .HasOne(mr => mr.Medewerkersaccount)
             .WithMany(m => m.Rollen)
-            .HasForeignKey(mr => mr.AccountId);
+            .HasForeignKey(mr => mr.AccountId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<MedewerkersaccountRol>()
             .HasOne(mr => mr.Rol)
             .WithMany(r => r.MedewerkersaccountRollen)
-            .HasForeignKey(mr => mr.RolId);
+            .HasForeignKey(mr => mr.RolId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<RolRecht>()
             .HasKey(rr => new
@@ -234,7 +237,8 @@ public class Avond4DaagseDbContext
         modelBuilder.Entity<ActiviteitToewijzing>()
             .HasOne(at => at.Medewerkersaccount)
             .WithMany()
-            .HasForeignKey(at => at.MedewerkersaccountId);
+            .HasForeignKey(at => at.MedewerkersaccountId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Taak>()
             .HasKey(t => t.TaakId);
@@ -368,18 +372,26 @@ public class Avond4DaagseDbContext
             .HasOne(sa => sa.Medewerkersaccount)
             .WithMany()
             .HasForeignKey(sa => sa.MedewerkersaccountId)
-            .IsRequired();
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Account>()
             .HasOne(a => a.IdentityUser)
             .WithOne()
             .HasForeignKey<Account>(a => a.IdentityUserId)
-            .IsRequired(false);
+            .OnDelete(DeleteBehavior.Cascade)
+            .IsRequired();
 
         modelBuilder.Entity<Account>()
             .HasIndex(a => a.IdentityUserId)
             .IsUnique();
 
+        modelBuilder.Entity<Taak>()
+            .Property(t => t.DatumDeadline)
+            .HasColumnType("date");
+
+        modelBuilder.Entity<Taak>()
+            .Property(t => t.DatumAanmaak)
+            .HasColumnType("timestamp with time zone");
     }
 }
 

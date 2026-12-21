@@ -1,15 +1,165 @@
-const API_BASE_URL = "http://localhost:8080/api";
-const NIEUWSBERICHTEN_URL = `${API_BASE_URL}/Nieuwsberichten`;
-const CONTACTPERSONEN_URL = `${API_BASE_URL}/Contactpersonen`;
+const NEWS_API_ROOT = String(
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
 
+const NEWS_API_BASE_URL = `${NEWS_API_ROOT}/api`;
+const NIEUWSBERICHTEN_URL = `${NEWS_API_BASE_URL}/Nieuwsberichten`;
+const CONTACTPERSONEN_URL = `${NEWS_API_BASE_URL}/Contactpersonen`;
 const MEDEWERKERSACCOUNT_ID = 1;
 const EMAILJS_SERVICE_ID = "service_qbo75gi";
 const EMAILJS_TEMPLATE_ID = "template_5ov1xyk";
 const NIEUWSBERICHT_URL_BASE =
     "http://127.0.0.1:5500/frontend/HTML%20Pagina's/Deelnemers%20pagina's/Nieuws&Updates/updateLezenDeelnemers.html?artikel=";
-
 const EMAIL_THUMBNAIL_URL =
     "https://cdn.pixabay.com/photo/2023/11/27/01/51/reading-8414509_1280.jpg";
+
+function escapeHtml(value = "") {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function getAuthentication() {
+    const localAccessToken = localStorage.getItem("accessToken");
+
+    if (localAccessToken) {
+        return {
+            accessToken: localAccessToken,
+            refreshToken: localStorage.getItem("refreshToken"),
+            storage: localStorage
+        };
+    }
+
+    const sessionAccessToken = sessionStorage.getItem("accessToken");
+
+    if (sessionAccessToken) {
+        return {
+            accessToken: sessionAccessToken,
+            refreshToken: sessionStorage.getItem("refreshToken"),
+            storage: sessionStorage
+        };
+    }
+
+    return null;
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = "../inlogpaginaMedewerkers.html";
+}
+
+async function refreshAccessToken() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.refreshToken) {
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${NEWS_API_ROOT}/auth/refresh`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                refreshToken: authentication.refreshToken
+            })
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const result = await response.json();
+
+        if (!result.accessToken) {
+            return false;
+        }
+
+        authentication.storage.setItem("accessToken", result.accessToken);
+
+        if (result.refreshToken) {
+            authentication.storage.setItem("refreshToken", result.refreshToken);
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function apiRequest(path, options = {}, retry = true) {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
+    const requestOptions = { ...options };
+    const isFormData = requestOptions.body instanceof FormData;
+
+    requestOptions.headers = {
+        Accept: "application/json",
+        Authorization: `Bearer ${authentication.accessToken}`,
+        ...(isFormData || !requestOptions.body
+            ? {}
+            : { "Content-Type": "application/json" }),
+        ...(options.headers ?? {})
+    };
+
+    const response = await fetch(`${NEWS_API_BASE_URL}${path}`, requestOptions);
+
+    if (response.status === 401 && retry) {
+        if (await refreshAccessToken()) {
+            return apiRequest(path, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error("Je hebt geen toestemming om deze actie uit te voeren.");
+    }
+
+    const text = await response.text();
+    let data = null;
+
+    try {
+        data = text ? JSON.parse(text) : null;
+    } catch {
+        // De API gaf gewone tekst terug.
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data?.detail ||
+            data?.title ||
+            data?.message ||
+            text ||
+            `API-fout (${response.status}).`
+        );
+    }
+
+    return data;
+}
 
 function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -20,48 +170,97 @@ function readFileAsDataUrl(file) {
     });
 }
 
-async function readJsonResponse(response) {
-    const text = await response.text();
-    let data = null;
+function renderMarkdown(markdown = "") {
+    const lines = escapeHtml(markdown)
+        .replace(/\r\n?/g, "\n")
+        .split("\n");
+    const output = [];
+    let listType = null;
+    let paragraph = [];
+    let inCode = false;
+    let codeLines = [];
 
-    try {
-        data = text ? JSON.parse(text) : null;
-    } catch {
-        // Geen JSON-response.
+    const inline = value => value
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+            '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+        .replace(/_([^_]+)_/g, "<em>$1</em>");
+
+    const closeList = () => {
+        if (listType) {
+            output.push(`</${listType}>`);
+            listType = null;
+        }
+    };
+
+    const closeParagraph = () => {
+        if (paragraph.length) {
+            output.push(`<p>${inline(paragraph.join("<br>"))}</p>`);
+            paragraph = [];
+        }
+    };
+
+    for (const line of lines) {
+        if (line.trim() === "```") {
+            closeParagraph();
+            closeList();
+
+            if (inCode) {
+                output.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
+                codeLines = [];
+            }
+
+            inCode = !inCode;
+            continue;
+        }
+
+        if (inCode) {
+            codeLines.push(line);
+            continue;
+        }
+
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+        const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+
+        if (heading) {
+            closeParagraph();
+            closeList();
+            const level = heading[1].length + 2;
+            output.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+        } else if (unordered || ordered) {
+            closeParagraph();
+            const nextType = ordered ? "ol" : "ul";
+
+            if (listType && listType !== nextType) {
+                closeList();
+            }
+
+            if (!listType) {
+                listType = nextType;
+                output.push(`<${listType}>`);
+            }
+
+            output.push(`<li>${inline((unordered || ordered)[1])}</li>`);
+        } else if (!line.trim()) {
+            closeParagraph();
+            closeList();
+        } else {
+            paragraph.push(line);
+        }
     }
 
-    if (!response.ok) {
-        throw new Error(
-            data?.detail || data?.title || text ||
-            `API-fout (${response.status}).`
-        );
+    closeParagraph();
+    closeList();
+
+    if (inCode) {
+        output.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
     }
 
-    return data;
-}
-
-async function publiceerNieuwsbericht(payload) {
-    const response = await fetch(NIEUWSBERICHTEN_URL, {
-        method: "POST",
-        headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    });
-
-    return readJsonResponse(response);
-}
-
-async function haalContactpersonenOp() {
-    const response = await fetch(CONTACTPERSONEN_URL, {
-        headers: { Accept: "application/json" }
-    });
-
-    const result = await readJsonResponse(response);
-    return Array.isArray(result)
-        ? result
-        : result?.items || result?.data || result?.value || [];
+    return output.join("");
 }
 
 function getField(object, ...names) {
@@ -70,14 +269,29 @@ function getField(object, ...names) {
             return object[name];
         }
     }
+
     return "";
+}
+
+async function publiceerNieuwsbericht(payload) {
+    return apiRequest("/Nieuwsberichten", {
+        method: "POST",
+        body: JSON.stringify(payload)
+    });
+}
+
+async function haalContactpersonenOp() {
+    const result = await apiRequest("/Contactpersonen");
+
+    return Array.isArray(result)
+        ? result
+        : result?.items || result?.data || result?.value || [];
 }
 
 async function verstuurNieuwsbriefUpdate({
     contactpersonen,
     titel,
     beschrijving,
-    thumbnailImage,
     nieuwsberichtId
 }) {
     const ontvangers = contactpersonen.filter(contactpersoon =>
@@ -105,7 +319,6 @@ async function verstuurNieuwsbriefUpdate({
             "email",
             "Email"
         )).trim();
-
         const voornaam = String(getField(
             contactpersoon,
             "voornaam",
@@ -128,7 +341,10 @@ async function verstuurNieuwsbriefUpdate({
 
             resultaten.push({ emailadres, succesvol: true, resultaat });
         } catch (error) {
-            console.error(`Nieuwsbrief verzenden mislukt voor ${emailadres}:`, error);
+            console.error(
+                `Nieuwsbrief verzenden mislukt voor ${emailadres}:`,
+                error
+            );
             resultaten.push({
                 emailadres,
                 succesvol: false,
@@ -147,12 +363,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const titleInput = document.querySelector("#post-title");
     const descriptionInput = document.querySelector("#post-description");
     const contentInput = document.querySelector("#post-content");
+    const preview = document.querySelector("#markdown-preview-content");
     const newsletterInput = document.querySelector("#newsletter");
 
     if (!form) {
         console.error("Formulier #new-post-form niet gevonden.");
         return;
     }
+
+    const updatePreview = () => {
+        const content = contentInput.value.trim();
+
+        preview.innerHTML = content
+            ? renderMarkdown(content)
+            : '<p class="preview-empty">Je Markdown-opmaak verschijnt hier.</p>';
+    };
+
+    contentInput.addEventListener("input", updatePreview);
+    updatePreview();
 
     imageInput?.addEventListener("change", () => {
         if (imageName) {
@@ -214,7 +442,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     contactpersonen,
                     titel: title,
                     beschrijving: description,
-                    thumbnailImage,
                     nieuwsberichtId
                 });
 
@@ -224,17 +451,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 const mislukt = resultaten.length - succesvol;
 
                 melding += ` ${succesvol} nieuwsbriefmail(s) verzonden`;
+
                 if (mislukt > 0) {
                     melding += `, ${mislukt} mislukt`;
                 }
             }
 
             alert(`${melding}.`);
-
             window.location.href =
-                `communicatieBeheerEditPost.html?artikel=${
-                    encodeURIComponent(nieuwsberichtId)
-                }`;
+                `communicatieBeheerEditPost.html?artikel=${encodeURIComponent(nieuwsberichtId)}`;
         } catch (error) {
             console.error("Publiceren mislukt:", error);
             alert(`Publiceren mislukt: ${error.message}`);

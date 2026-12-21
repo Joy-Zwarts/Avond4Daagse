@@ -27,6 +27,7 @@
                 </span>
                 <strong>Account</strong>
             </a>
+            <script src="../accountNavbar.js"></script>
         </div>
 
         <nav aria-label="Hoofdnavigatie">
@@ -61,12 +62,21 @@
             <h2>Nieuwe gebruiker</h2>
             <div class="new-fields">
                 <label>Naam <input name="username" required maxlength="80"></label>
-                <label>One-Time-Password <input name="OTP" type="password" required maxlength="8"></label>
+                <label>One-Time-Password <input name="OTP" type="password" required minlength="8"></label>
                 <label>E-mailadres <input name="email" type="email" required></label>
+                <label>
+                    Personeelsnummer
+                    <input name="personeelsnummer" required maxlength="50">
+                </label>
                 <label>Functie
-                    <select name="role">
-                        <option>Vrijwilliger</option><option>Roostermaker</option><option>Penningmeester</option>
-                        <option>Secretaris</option><option>Routebeheerder</option>
+                    <select name="roleId" required>
+                        <option value="">Kies een rol</option>
+                        <option value="1">Admin</option>
+                        <option value="2">Communicatiemanager</option>
+                        <option value="3">Penningmeester</option>
+                        <option value="4">Secretaris</option>
+                        <option value="5">Voorzitter</option>
+                        <option value="6">Vrijwilliger</option>
                     </select>
                 </label>
             </div>
