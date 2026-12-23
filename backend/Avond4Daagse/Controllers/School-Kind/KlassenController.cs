@@ -19,7 +19,6 @@ public class KlassenController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = Permissions.klassenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var klassen = await _context.Klassen
@@ -33,7 +32,6 @@ public class KlassenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.klassenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var klas = await _context.Klassen

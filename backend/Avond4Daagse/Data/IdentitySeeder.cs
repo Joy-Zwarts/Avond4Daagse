@@ -30,6 +30,7 @@ public static class IdentitySeeder
                 Permissions.AccountsBeheren,
                 Permissions.MedewerkersaccountsBekijken,
                 Permissions.MedewerkersaccountsBeheren,
+                Permissions.MedewerkersaccountDetailsBekijken,
                 Permissions.RollenEnRechtenBeheren,
                 Permissions.DraaiboekAanpassen,
                 Permissions.DraaiboekControleren,
@@ -84,24 +85,27 @@ public static class IdentitySeeder
 
             ["Communicatiemanager"] =
             [
-            Permissions.TakenPersoonlijkBekijkenEnAfvinken, 
-            Permissions.contactpersonenBekijken,
-            Permissions.nieuwsberichtenAanpassen,
-            Permissions.sponsorenAanpassen,
-            Permissions.ContactaanvragenBekijken,
-            Permissions.ContactaanvragenStatusAanpassen,
-            Permissions.contactreactiesAanpassen,
-            Permissions.ContactreactiesBekijken,
-            Permissions.ContactgegevensOrganisatieAanpassen
+                Permissions.MedewerkersaccountsBekijken,
+                Permissions.TakenPersoonlijkBekijkenEnAfvinken, 
+                Permissions.contactpersonenBekijken,
+                Permissions.nieuwsberichtenAanpassen,
+                Permissions.sponsorenAanpassen,
+                Permissions.ContactaanvragenBekijken,
+                Permissions.ContactaanvragenStatusAanpassen,
+                Permissions.contactreactiesAanpassen,
+                Permissions.ContactreactiesBekijken,
+                Permissions.ContactgegevensOrganisatieAanpassen
             ],
 
             ["Penningmeester"] =
             [
+                Permissions.MedewerkersaccountsBekijken,
                 Permissions.DraaiboekBekijken,
                 Permissions.TakenPersoonlijkBekijkenEnAfvinken,
                 Permissions.InschrijvingenBetalingenAanpassen,
                 Permissions.InschrijvingenBetalingenBekijken,
                 Permissions.ContactaanvragenBekijken,
+                Permissions.ContactreactiesBekijken,
                 Permissions.FacturenAanpassen,
                 Permissions.FacturenBekijken,
                 Permissions.FinancieleOverzichtenAanpassen,
@@ -115,6 +119,7 @@ public static class IdentitySeeder
             ["Secretaris"] =
             [
                 Permissions.MedewerkersaccountsBekijken,
+                Permissions.MedewerkersaccountDetailsBekijken,
                 Permissions.DraaiboekAanpassen,
                 Permissions.DraaiboekControleren,
                 Permissions.DraaiboekBekijken,
@@ -146,6 +151,7 @@ public static class IdentitySeeder
                 Permissions.stempelkaartAanvraagBekijken,
                 Permissions.ContactaanvragenBekijken,
                 Permissions.ContactaanvragenStatusAanpassen,
+                Permissions.ContactreactiesBekijken,
                 Permissions.contactreactiesAanpassen,
                 Permissions.CertificatenBekijken,
                 Permissions.certificatenBeoordelen,

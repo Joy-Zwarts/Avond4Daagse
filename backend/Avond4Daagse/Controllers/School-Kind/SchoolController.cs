@@ -19,7 +19,6 @@ public class ScholenController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = Permissions.scholenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var scholen = await _context.Scholen
@@ -33,7 +32,6 @@ public class ScholenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.scholenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var school = await _context.Scholen
@@ -51,7 +49,7 @@ public class ScholenController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = Permissions.scholenAanpassen)]
+    [AllowAnonymous]
     public async Task<IActionResult> Create(
         [FromBody] School school)
     {

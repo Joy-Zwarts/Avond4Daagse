@@ -20,7 +20,6 @@ public class GroepenController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = Permissions.groepenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var groepen = await _context.Groepen
@@ -35,7 +34,6 @@ public class GroepenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.groepenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var groep = await _context.Groepen

@@ -1649,3 +1649,342 @@ nav a.active {
     object-fit: cover;
     object-position: center;
 }
+
+.new-route-voorziening-button {
+    width: 100%;
+    margin: 1rem 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d9e5bd;
+    border-radius: 0.75rem;
+    background: #f4f8e9;
+    color: #405624;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+
+.new-route-voorziening-button:hover {
+    background: #eaf2d7;
+}
+
+.new-route-voorziening-dialog {
+    width: min(520px, calc(100vw - 2rem));
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.new-route-voorziening-dialog::backdrop {
+    background: rgba(20, 30, 15, 0.55);
+}
+
+.new-route-voorziening-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+}
+
+.new-provision-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e3e8dc;
+}
+
+.new-provision-dialog-header h3 {
+    margin: 0 0 0.35rem;
+    color: #405624;
+}
+
+.new-provision-dialog-header p {
+    margin: 0;
+    color: #68705f;
+    font-size: 0.9rem;
+}
+
+.close-new-provision-dialog {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 50%;
+    background: #eef3e4;
+    color: #405624;
+    cursor: pointer;
+}
+
+.close-new-provision-dialog:hover {
+    background: #dfeacb;
+}
+
+.new-route-voorziening-dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    color: #26301f;
+    font-weight: 700;
+}
+
+.new-route-voorziening-dialog input,
+.new-route-voorziening-dialog textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.8rem;
+    border: 1px solid #d8ded4;
+    border-radius: 0.65rem;
+    font: inherit;
+}
+
+.new-route-voorziening-dialog textarea {
+    resize: vertical;
+}
+
+.new-provision-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+}
+
+.cancel-new-provision-dialog {
+    padding: 0.8rem 1rem;
+    border: 1px solid #cdd6c6;
+    border-radius: 0.6rem;
+    background: white;
+    color: #405624;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.create-route-voorziening-button {
+    padding: 0.8rem 1rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: #405f24;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.create-route-voorziening-button:hover {
+    background: #30491b;
+}
+
+@media (max-width: 600px) {
+    .new-provision-dialog {
+        width: calc(100vw - 2rem);
+    }
+
+    .new-provision-dialog-actions {
+        flex-direction: column;
+    }
+
+    .cancel-new-provision-dialog,
+    .create-route-voorziening-button {
+        width: 100%;
+    }
+}
+
+/* Popup nieuwe voorziening - definitieve styling */
+
+.new-route-voorziening-dialog {
+    width: min(520px, calc(100vw - 32px));
+    max-width: 520px;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+.new-route-voorziening-dialog::backdrop {
+    background: rgba(23, 32, 33, 0.58);
+    backdrop-filter: blur(2px);
+}
+
+.new-route-voorziening-dialog
+.new-route-voorziening-form {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 16px !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--white) !important;
+}
+
+.new-provision-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.new-provision-dialog-header h3 {
+    margin: 0 0 5px;
+    color: var(--green);
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+.new-provision-dialog-header p {
+    max-width: 390px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.close-new-provision-dialog {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--green);
+    background: #eef3df;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.close-new-provision-dialog:hover {
+    color: var(--white);
+    background: var(--green);
+}
+
+.new-route-voorziening-dialog label {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px;
+    margin: 0;
+    color: var(--dark);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.new-route-voorziening-dialog input,
+.new-route-voorziening-dialog textarea {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    color: var(--ink);
+    background: var(--white);
+    font: inherit;
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.new-route-voorziening-dialog input {
+    height: 42px;
+}
+
+.new-route-voorziening-dialog textarea {
+    min-height: 105px;
+    resize: vertical;
+}
+
+.new-route-voorziening-dialog input:focus,
+.new-route-voorziening-dialog textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(64, 86, 36, 0.15);
+}
+
+.new-provision-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    width: 100%;
+    padding-top: 4px;
+}
+
+.cancel-new-provision-dialog,
+.create-route-voorziening-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cancel-new-provision-dialog {
+    border: 1px solid var(--line);
+    color: var(--green);
+    background: var(--white);
+}
+
+.cancel-new-provision-dialog:hover {
+    border-color: var(--green);
+    background: #f4f7ed;
+}
+
+.new-route-voorziening-dialog
+.create-route-voorziening-button {
+    border: 1px solid var(--green);
+    color: var(--white);
+    background: var(--green);
+    box-shadow: var(--button-shadow);
+}
+
+.new-route-voorziening-dialog
+.create-route-voorziening-button:hover {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    box-shadow: var(--button-shadow-hover);
+    transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+    .new-route-voorziening-dialog {
+        width: calc(100vw - 24px);
+    }
+
+    .new-route-voorziening-dialog
+    .new-route-voorziening-form {
+        padding: 18px !important;
+    }
+
+    .new-provision-dialog-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .cancel-new-provision-dialog,
+    .new-route-voorziening-dialog
+    .create-route-voorziening-button {
+        width: 100%;
+    }
+}

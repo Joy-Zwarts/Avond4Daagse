@@ -46,7 +46,7 @@ public class SchoolaccountsController : ControllerBase
             .Include(s => s.Account)
             .Include(s => s.School)
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.AccountId == id);
+            .FirstOrDefaultAsync(s => s.SchoolaccountId == id);
 
         if (schoolaccount is null)
         {
@@ -134,7 +134,7 @@ public class SchoolaccountsController : ControllerBase
 
             return CreatedAtAction(
                 nameof(GetById),
-                new { id = schoolaccount.AccountId },
+                new { id = schoolaccount.SchoolaccountId },
                 schoolaccount);
         }
         catch
@@ -168,7 +168,7 @@ public class SchoolaccountsController : ControllerBase
 
         var schoolHeeftAnderAccount = await _context.Schoolaccounts
             .AnyAsync(s =>
-                s.AccountId != id &&
+                s.SchoolaccountId != id &&
                 s.SchoolId == updatedSchoolaccount.SchoolId);
 
         if (schoolHeeftAnderAccount)
@@ -192,7 +192,7 @@ public class SchoolaccountsController : ControllerBase
         var schoolaccount = await _context.Schoolaccounts
             .Include(s => s.Account)
                 .ThenInclude(a => a!.IdentityUser)
-            .FirstOrDefaultAsync(s => s.AccountId == id);
+            .FirstOrDefaultAsync(s => s.SchoolaccountId == id);
 
         if (schoolaccount is null)
         {

@@ -2,13 +2,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const apiRoot = String(
     window.AVOND4DAAGSE_API_BASE_URL || 'http://localhost:8080'
   ).replace(/\/$/, '');
+
   const endpoint = `${apiRoot}/api/shifts`;
+
   const list = document.querySelector('#shift-list');
   const form = document.querySelector('#shift-form');
   const message = document.querySelector('#form-message');
+  const shiftManagementCard = document.querySelector(
+    '#shift-management-card'
+  );
+
   let shifts = [];
 
-  if (!list || !form || !message) return;
+  if (!list) {
+    return;
+  }
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;',
@@ -18,12 +26,20 @@ document.addEventListener('DOMContentLoaded', () => {
     "'": '&#39;'
   })[character]);
 
-  const labelDate = date => new Intl.DateTimeFormat('nl-NL', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date(`${date}T12:00:00`));
+  const labelDate = date => {
+    const parsedDate = new Date(`${date}T12:00:00`);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'Onbekende datum';
+    }
+
+    return new Intl.DateTimeFormat('nl-NL', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(parsedDate);
+  };
 
   const time = value => String(value ?? '').slice(0, 5);
 
@@ -63,6 +79,97 @@ document.addEventListener('DOMContentLoaded', () => {
     window.location.href = 'inlogpaginaMedewerkers.html';
   }
 
+  function decodeJwtPayload(token) {
+    try {
+      const parts = token.split('.');
+
+      if (parts.length !== 3) {
+        return null;
+      }
+
+      const base64 = parts[1]
+        .replaceAll('-', '+')
+        .replaceAll('_', '/');
+
+      const paddedBase64 = base64.padEnd(
+        base64.length + (4 - base64.length % 4) % 4,
+        '='
+      );
+
+      const binary = atob(paddedBase64);
+      const bytes = Uint8Array.from(binary, character =>
+        character.charCodeAt(0)
+      );
+
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return null;
+    }
+  }
+
+  function getTokenPermissions() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+      return [];
+    }
+
+    const payload = decodeJwtPayload(authentication.accessToken);
+
+    if (!payload) {
+      return [];
+    }
+
+    const permissionClaimNames = [
+      'permissions',
+      'permission',
+      'perms',
+      'Permissions',
+      'Permission',
+      'http://schemas.microsoft.com/ws/2008/06/identity/claims/permissions'
+    ];
+
+    const values = permissionClaimNames.flatMap(claimName => {
+      const value = payload[claimName];
+
+      if (Array.isArray(value)) {
+        return value;
+      }
+
+      if (typeof value === 'string') {
+        return value.split(/[;,\s]+/);
+      }
+
+      return [];
+    });
+
+    return values
+      .map(permission => String(permission).trim())
+      .filter(Boolean);
+  }
+
+  function hasPermission(permission) {
+    const wantedPermission = permission.toUpperCase();
+
+    return getTokenPermissions().some(tokenPermission =>
+      tokenPermission.toUpperCase() === wantedPermission
+    );
+  }
+
+  function applyShiftPermission() {
+    if (!shiftManagementCard) {
+      return;
+    }
+
+    const allowed = hasPermission('SHIFTS_AANPASSEN');
+
+    shiftManagementCard.hidden = !allowed;
+
+    if (!allowed && form) {
+      form.reset();
+    }
+  }
+
   async function refreshAccessToken() {
     const authentication = getAuthentication();
 
@@ -92,10 +199,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return false;
       }
 
-      authentication.storage.setItem('accessToken', result.accessToken);
+      authentication.storage.setItem(
+        'accessToken',
+        result.accessToken
+      );
 
       if (result.refreshToken) {
-        authentication.storage.setItem('refreshToken', result.refreshToken);
+        authentication.storage.setItem(
+          'refreshToken',
+          result.refreshToken
+        );
       }
 
       return true;
@@ -154,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const parsed = JSON.parse(body);
+
         reason = typeof parsed === 'string'
           ? parsed
           : parsed.detail ?? parsed.title ?? parsed.message ?? body;
@@ -178,20 +292,42 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function render() {
-    list.innerHTML = shifts.length ? shifts.map(shift => {
-      const count = shift.aantalAanmeldingen;
-      const full = count >= shift.benodigdeMedewerkers;
+    list.innerHTML = shifts.length
+      ? shifts.map(shift => {
+          const count = Number(shift.aantalAanmeldingen ?? 0);
+          const required = Number(shift.benodigdeMedewerkers ?? 0);
+          const full = count >= required;
 
-      return `<article class="shift-card">
-        <div class="shift-type">${escapeHtml(shift.typeShift)}</div>
-        <div class="shift-meta">
-          <strong>${labelDate(shift.datum)}</strong><br>
-          ${escapeHtml(time(shift.begintijd))} – ${escapeHtml(time(shift.eindtijd))}<br>
-          <span class="capacity">${count} van ${shift.benodigdeMedewerkers} medewerkers ingeschreven</span>
-        </div>
-        <div>${full ? '<strong class="capacity">Vol</strong>' : ''}<button class="danger" data-delete="${shift.shiftId}" type="button">Verwijderen</button></div>
-      </article>`;
-    }).join('') : '<p class="empty">Er zijn nog geen shifts geopend.</p>';
+          return `<article class="shift-card">
+            <div class="shift-type">
+              ${escapeHtml(shift.typeShift)}
+            </div>
+
+            <div class="shift-meta">
+              <strong>${escapeHtml(labelDate(shift.datum))}</strong><br>
+              ${escapeHtml(time(shift.begintijd))}
+              –
+              ${escapeHtml(time(shift.eindtijd))}<br>
+              <span class="capacity">
+                ${count} van ${required} medewerkers ingeschreven
+              </span>
+            </div>
+
+            <div>
+              ${full ? '<strong class="capacity">Vol</strong>' : ''}
+              ${hasPermission('SHIFTS_AANPASSEN')
+                ? `<button
+                    class="danger"
+                    data-delete="${escapeHtml(shift.shiftId)}"
+                    type="button"
+                  >
+                    Verwijderen
+                  </button>`
+                : ''}
+            </div>
+          </article>`;
+        }).join('')
+      : '<p class="empty">Er zijn nog geen shifts geopend.</p>';
   }
 
   async function loadShifts() {
@@ -204,19 +340,20 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('De API gaf geen lijst met shifts terug.');
       }
 
-      // Aanmeldingen zijn met [JsonIgnore] verborgen in GET /api/shifts.
-      shifts = await Promise.all(result.map(async shift => {
-        const signups = await request(
-          `${endpoint}/${shift.shiftId}/aanmeldingen`
-        );
+      shifts = await Promise.all(
+        result.map(async shift => {
+          const signups = await request(
+            `${endpoint}/${shift.shiftId}/aanmeldingen`
+          );
 
-        return {
-          ...shift,
-          aantalAanmeldingen: Array.isArray(signups)
-            ? signups.length
-            : 0
-        };
-      }));
+          return {
+            ...shift,
+            aantalAanmeldingen: Array.isArray(signups)
+              ? signups.length
+              : 0
+          };
+        })
+      );
 
       shifts.sort((a, b) =>
         `${a.datum}${a.begintijd}`.localeCompare(
@@ -226,64 +363,91 @@ document.addEventListener('DOMContentLoaded', () => {
 
       render();
     } catch (error) {
-      list.innerHTML =
-        `<p class="empty">Shifts konden niet worden geladen: ${escapeHtml(error.message)}</p>`;
+      list.innerHTML = `<p class="empty">
+        Shifts konden niet worden geladen:
+        ${escapeHtml(error.message)}
+      </p>`;
     }
   }
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  applyShiftPermission();
 
-    const data = Object.fromEntries(new FormData(form));
-    message.textContent = '';
+  if (form && message) {
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
 
-    if (data.startTime >= data.endTime) {
-      message.textContent =
-        'De eindtijd moet later zijn dan de begintijd.';
-      return;
-    }
+      if (!hasPermission('SHIFTS_AANPASSEN')) {
+        message.textContent =
+          'Je hebt geen toestemming om shifts te openen.';
+        return;
+      }
 
-    if (shifts.some(shift =>
-      shift.typeShift === data.type &&
-      shift.datum === data.date &&
-      time(shift.begintijd) === data.startTime &&
-      time(shift.eindtijd) === data.endTime
-    )) {
-      message.textContent =
-        'Deze shift bestaat al op deze datum en tijd.';
-      return;
-    }
+      const data = Object.fromEntries(new FormData(form));
+      message.textContent = '';
 
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
+      if (data.startTime >= data.endTime) {
+        message.textContent =
+          'De eindtijd moet later zijn dan de begintijd.';
+        return;
+      }
 
-    try {
-      await request(endpoint, {
-        method: 'POST',
-        body: JSON.stringify({
-          typeShift: data.type,
-          datum: data.date,
-          begintijd: `${data.startTime}:00`,
-          eindtijd: `${data.endTime}:00`,
-          benodigdeMedewerkers: Number(data.required)
-        })
-      });
+      const alreadyExists = shifts.some(shift =>
+        shift.typeShift === data.type &&
+        shift.datum === data.date &&
+        time(shift.begintijd) === data.startTime &&
+        time(shift.eindtijd) === data.endTime
+      );
 
-      form.reset();
-      message.textContent =
-        'De shift is geopend en zichtbaar in Mijn Schema.';
-      await loadShifts();
-    } catch (error) {
-      message.textContent = `Opslaan mislukt: ${error.message}`;
-    } finally {
-      submit.disabled = false;
-    }
-  });
+      if (alreadyExists) {
+        message.textContent =
+          'Deze shift bestaat al op deze datum en tijd.';
+        return;
+      }
+
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+
+      try {
+        await request(endpoint, {
+          method: 'POST',
+          body: JSON.stringify({
+            typeShift: data.type,
+            datum: data.date,
+            begintijd: `${data.startTime}:00`,
+            eindtijd: `${data.endTime}:00`,
+            benodigdeMedewerkers: Number(data.required)
+          })
+        });
+
+        form.reset();
+        message.textContent =
+          'De shift is geopend en zichtbaar in Mijn Schema.';
+
+        await loadShifts();
+      } catch (error) {
+        message.textContent =
+          `Opslaan mislukt: ${error.message}`;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
 
   list.addEventListener('click', async event => {
     const button = event.target.closest('[data-delete]');
 
-    if (!button) return;
+    if (!button) {
+      return;
+    }
+
+    if (!hasPermission('SHIFTS_AANPASSEN')) {
+      if (message) {
+        message.textContent =
+          'Je hebt geen toestemming om shifts te verwijderen.';
+      }
+
+      return;
+    }
 
     button.disabled = true;
 
@@ -295,7 +459,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       await loadShifts();
     } catch (error) {
-      message.textContent = `Verwijderen mislukt: ${error.message}`;
+      if (message) {
+        message.textContent =
+          `Verwijderen mislukt: ${error.message}`;
+      }
+
       button.disabled = false;
     }
   });

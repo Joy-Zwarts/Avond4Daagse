@@ -37,30 +37,54 @@
                             </p>
                         </div>
                     </section>
-                    <form id="loginForm" action="homepaginaScholen.html" method="get">
+                    <form id="loginForm">
                         <label for="naam">Naam contactpersoon</label>
-                        <input type="naam" name="naam" required minlength="2" placeholder="Uw naam..">
+                        <input
+                            type="text"
+                            id="naam"
+                            name="naam"
+                            required
+                            minlength="2"
+                            placeholder="Uw naam..">
 
                         <label for="school">Naam school</label>
-                        <input type="school" name="school" required minlength="2" placeholder="De naam van de school..">
+                        <input
+                            type="text"
+                            id="school"
+                            name="school"
+                            required
+                            minlength="2"
+                            placeholder="De naam van de school..">
 
-                        <label for="onderwerp">Telefoonnummer</label>
-                        <input id="onderwerp" type="number" required minlength="10" placeholder="06 12345678">
+                        <label for="telefoonnummer">Telefoonnummer</label>
+                        <input
+                            type="tel"
+                            id="telefoonnummer"
+                            name="telefoonnummer"
+                            required
+                            minlength="10"
+                            placeholder="06 12345678">
 
                         <label for="email">E-mailadres</label>
-                        <input type="email" id="email" required minlength="2" placeholder="naam@voorbeeld.nl">
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            required
+                            placeholder="naam@voorbeeld.nl">
 
-                        <label for="onderwerp">Wachtwoord</label>
-                        <input id="onderwerp" type="password" required minlength="8" placeholder="Uw wachtwoord...">
+                        <label for="wachtwoord">Wachtwoord</label>
+                        <input
+                            id="wachtwoord"
+                            name="wachtwoord"
+                            type="password"
+                            required
+                            minlength="8"
+                            placeholder="Uw wachtwoord...">
 
-                        <div id="loginBottom">
-                            <div id="onthoudMijDiv">
-                                <input type="checkbox" id="onthoudMij" name="onthoudMij" value="false">
-                                <label for="onthoudMij">Onthoud mij</label>
-                            </div>    
-                        </div>
-
-                        <button id="loginButton" type="submit">Doe aanmeldverzoek</button>
+                        <button id="loginButton" type="submit">
+                            Doe aanmeldverzoek
+                        </button>
                     </form>
                     <div id="geenAccount">
                         <a href="inlogpaginaScholen.html">
@@ -70,4 +94,5 @@
                 </div> 
         </main>
     </body>
+    <script src="aanmeldpaginaScholen.js"></script>
 </html>

@@ -172,7 +172,6 @@ public class InschrijvingenController : ControllerBase
     }
 
     [HttpPost("{id:int}/betaling/betaald")]
-    [Authorize(Policy = Permissions.InschrijvingenBetalingenAanpassen)]
     public async Task<IActionResult> MarkAsPaid(
         int id,
         [FromQuery] int overzichtId,
@@ -272,7 +271,6 @@ public class InschrijvingenController : ControllerBase
     }
 
     [HttpPost("{id:int}/bewerken")]
-    [Authorize(Policy = Permissions.InschrijvingenAanpassen)]
     public async Task<IActionResult> StartEditing(int id)
     {
         var inschrijving = await _context.Inschrijvingen
@@ -306,7 +304,6 @@ public class InschrijvingenController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Policy = Permissions.InschrijvingenAanpassen)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] Inschrijving gewijzigdeInschrijving)

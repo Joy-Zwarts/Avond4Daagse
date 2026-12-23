@@ -31,6 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const taskPerson = document.querySelector('#task-person');
   const taskMessage = document.querySelector('#task-message');
   const taskSubmit = document.querySelector('#task-submit');
+  const activityCard = document.querySelector('.form-card');
+  const taskCard = document.querySelector('.task-card');
+  const addActivityButton = document.querySelector('.draaiboek-toolbar button');
+
+  let currentPermissions = new Set();
 
   if (
     !grid || !periodName || !calendarTitle || !calendarEvents ||
@@ -239,6 +244,45 @@ document.addEventListener('DOMContentLoaded', () => {
     message.style.color = isError ? '#962e2e' : '';
   }
 
+
+  function hasPermission(permission) {
+    return currentPermissions.has(
+      String(permission).toUpperCase()
+    );
+  }
+
+  async function loadPermissions() {
+    const profile = await request('/me');
+    const permissions =
+      profile?.permissions ??
+      profile?.Permissions ??
+      [];
+
+    currentPermissions = new Set(
+      permissions.map(permission =>
+        String(permission).trim().toUpperCase()
+      )
+    );
+
+    applyPermissionVisibility();
+  }
+
+  function applyPermissionVisibility() {
+    const canEditActivities = hasPermission('DRAAIBOEK_AANPASSEN');
+    const canEditTasks = hasPermission('TAKEN_AANPASSEN');
+
+    activityCard?.toggleAttribute('hidden', !canEditActivities);
+    taskCard?.toggleAttribute('hidden', !canEditTasks);
+    addActivityButton?.toggleAttribute('hidden', !canEditActivities);
+
+    if (!canEditActivities) {
+      editingId = null;
+      assignedIds = [];
+    }
+
+    // De dagdetails opnieuw renderen nadat de permissions geladen zijn.
+    renderDayDetails();
+  }
   function setTaskMessage(text, isError = false) {
     if (!taskMessage) return;
     taskMessage.textContent = text;
@@ -258,10 +302,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <b>${escapeHtml(item.activiteitTitel)}</b>
           ${item.adres ? `<p>⌖ ${escapeHtml(item.adres)}</p>` : ''}
           ${item.notitie ? `<p>${escapeHtml(item.notitie)}</p>` : ''}
-          <div>
-            <button type="button" data-edit="${item.activiteitId}">Bewerken</button>
-            <button type="button" data-delete="${item.activiteitId}">Verwijderen</button>
-          </div>
+          ${hasPermission('DRAAIBOEK_AANPASSEN')
+            ? `<div>
+                <button type="button" data-edit="${item.activiteitId}">Bewerken</button>
+                <button type="button" data-delete="${item.activiteitId}">Verwijderen</button>
+              </div>`
+            : ''}
         </article>`).join('')
       : '<p>Er zijn geen activiteiten gepland voor deze dag.</p>';
   }
@@ -549,6 +595,11 @@ document.addEventListener('DOMContentLoaded', () => {
   async function saveTask(event) {
     event.preventDefault();
 
+    if (!hasPermission('TAKEN_AANPASSEN')) {
+      setTaskMessage('Je hebt geen toestemming om taken aan te passen.', true);
+      return;
+    }
+
     if (!taskForm || !taskPerson || !taskTitle || !taskDeadline) {
       return;
     }
@@ -630,19 +681,26 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
   });
 
-  document.querySelector('.draaiboek-toolbar button')
-    ?.addEventListener('click', () => {
-      resetForm();
-      form.closest('.form-card').scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-      title.focus({ preventScroll: true });
+  addActivityButton?.addEventListener('click', () => {
+    if (!hasPermission('DRAAIBOEK_AANPASSEN')) {
+      return;
+    }
+
+    resetForm();
+    form.closest('.form-card').scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
     });
+    title.focus({ preventScroll: true });
+  });
 
   dayActivities.addEventListener('click', async event => {
     const edit = event.target.closest('[data-edit]');
     const remove = event.target.closest('[data-delete]');
+
+    if ((edit || remove) && !hasPermission('DRAAIBOEK_AANPASSEN')) {
+      return;
+    }
 
     if (edit) {
       const item = activities.find(activity =>
@@ -803,6 +861,10 @@ document.addEventListener('DOMContentLoaded', () => {
   taskForm?.addEventListener('submit', saveTask);
 
   render();
+
+  loadPermissions().catch(error => {
+    setMessage(`Permissions konden niet worden geladen: ${error.message}`, true);
+  });
 
   Promise.allSettled([
     loadActivities(),

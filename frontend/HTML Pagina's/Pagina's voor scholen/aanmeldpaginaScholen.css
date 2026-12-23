@@ -147,8 +147,8 @@ main {
 
 #loginForm input[type="email"],
 #loginForm input[type="password"],
-#loginForm input[type="naam"],
-#loginForm input[type="school"],
+#loginForm input[type="text"],
+#loginForm input[type="tel"],
 #loginForm input[type="number"] {
     display: block;
     width: 100%;

@@ -19,7 +19,6 @@ public class KinderenController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = Permissions.kinderenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var kinderen = await _context.Kinderen
@@ -32,7 +31,6 @@ public class KinderenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.kinderenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var kind = await _context.Kinderen
@@ -48,7 +46,7 @@ public class KinderenController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = Permissions.kinderenAanpassen)]
+    [AllowAnonymous]
     public async Task<IActionResult> Create(
         [FromBody] Kind kind)
     {

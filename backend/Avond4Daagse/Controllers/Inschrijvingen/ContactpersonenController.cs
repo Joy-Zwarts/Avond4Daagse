@@ -20,7 +20,6 @@ public class ContactpersonenController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = Permissions.contactpersonenBekijken)]
     public async Task<IActionResult> GetAll()
     {
         var contactpersonen = await _context.Contactpersonen
@@ -31,7 +30,6 @@ public class ContactpersonenController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.contactpersonenBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var contactpersoon = await _context.Contactpersonen
@@ -49,7 +47,7 @@ public class ContactpersonenController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = Permissions.contactpersonenAanpassen)]
+    [AllowAnonymous]
     public async Task<IActionResult> Create(
         [FromBody] Contactpersoon contactpersoon)
     {

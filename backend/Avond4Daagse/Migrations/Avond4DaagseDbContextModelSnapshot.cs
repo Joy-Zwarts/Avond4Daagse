@@ -958,6 +958,12 @@ namespace Avond4Daagse.Migrations
 
             modelBuilder.Entity("Avond4Daagse.Models.Schoolaccount", b =>
                 {
+                    b.Property<int>("SchoolaccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("SchoolaccountId"));
+
                     b.Property<int>("AccountId")
                         .HasColumnType("integer");
 
@@ -968,7 +974,10 @@ namespace Avond4Daagse.Migrations
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
-                    b.HasKey("AccountId");
+                    b.HasKey("SchoolaccountId");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique();
 
                     b.HasIndex("SchoolId")
                         .IsUnique();
@@ -1647,9 +1656,9 @@ namespace Avond4Daagse.Migrations
                         .IsRequired();
 
                     b.HasOne("Avond4Daagse.Models.School", "School")
-                        .WithMany()
-                        .HasForeignKey("SchoolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .WithOne()
+                        .HasForeignKey("Avond4Daagse.Models.Schoolaccount", "SchoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Account");

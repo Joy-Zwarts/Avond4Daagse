@@ -47,7 +47,7 @@ public class MedewerkersaccountsController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Permissions.MedewerkersaccountsBekijken)]
+    [Authorize(Policy = Permissions.MedewerkersaccountDetailsBekijken)]
     public async Task<IActionResult> GetById(int id)
     {
         var medewerkersaccount = await _context.Medewerkersaccounts

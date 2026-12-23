@@ -338,6 +338,7 @@
                     : new
                     {
                         account.AccountId,
+                        account.Actief,
 
                         Medewerkersaccount =
                             account.Medewerkersaccount is null
@@ -353,7 +354,8 @@
                                 ? null
                                 : new
                                 {
-                                    account.Schoolaccount.SchoolId,
+                                    AccountId = account.Schoolaccount.AccountId,
+                                    SchoolId = account.Schoolaccount.SchoolId,
                                     account.Schoolaccount.BestuurslidNummer,
 
                                     School =
@@ -361,8 +363,10 @@
                                             ? null
                                             : new
                                             {
-                                                account.Schoolaccount.School.SchoolId,
-                                                account.Schoolaccount.School.NaamSchool
+                                                SchoolId =
+                                                    account.Schoolaccount.School.SchoolId,
+                                                NaamSchool =
+                                                    account.Schoolaccount.School.NaamSchool
                                             }
                                 }
                     }

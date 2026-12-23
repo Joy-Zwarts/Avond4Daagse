@@ -9,6 +9,65 @@ function getAccessToken() {
         ?? sessionStorage.getItem("accessToken");
 }
 
+function getPermissions(profile) {
+    const permissions =
+        profile?.permissions ??
+        profile?.Permissions ??
+        [];
+
+    return new Set(
+        permissions.map(permission =>
+            String(permission).toUpperCase()
+        )
+    );
+}
+
+function hasPermission(permissions, permission) {
+    return permissions.has(
+        String(permission).toUpperCase()
+    );
+}
+
+function filterNavigation(permissions) {
+    const navigationPermissions = [
+        {
+            selector: 'nav a[href*="AanmeldingenOverzicht"]',
+            permission: "INSCHRIJVINGEN_BEKIJKEN"
+        },
+        {
+            selector: 'nav a[href*="draaiboekMedewerkers.html"]',
+            permission: "DRAAIBOEK_BEKIJKEN"
+        },
+        {
+            selector: 'nav a[href*="roostersMedewerkers.html"]',
+            permission: "SHIFTS_BEKIJKEN"
+        },
+        {
+            selector: 'nav a[href*="financieelDashboardOverzicht"]',
+            permission: "FINANCIELE_OVERZICHTEN_BEKIJKEN"
+        },
+        {
+            selector: 'nav a[href*="contactAfhandelingMedewerkers.html"]',
+            permission: "CONTACTAANVRAGEN_BEKIJKEN"
+        },
+        {
+            selector: 'nav a[href*="gebruikersbeheer"]',
+            permission: "MEDEWERKERSACCOUNTS_BEKIJKEN"
+        }
+    ];
+
+    for (const item of navigationPermissions) {
+        const navigationLink = document.querySelector(item.selector);
+
+        if (
+            navigationLink &&
+            !hasPermission(permissions, item.permission)
+        ) {
+            navigationLink.remove();
+        }
+    }
+}
+
 function clearAuthentication() {
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
@@ -115,7 +174,14 @@ async function loadNavbarAccount() {
         }
 
         const profile = await response.json();
-        const name = `${profile.voornaam ?? ""} ${profile.achternaam ?? ""}`.trim()
+
+        const permissions = getPermissions(profile);
+
+        // Het navigatiemenu pas aanpassen nadat de pagina is ingeladen.
+        filterNavigation(permissions);
+
+        const name =
+            `${profile.voornaam ?? ""} ${profile.achternaam ?? ""}`.trim()
             || profile.email
             || "Account";
 
@@ -130,8 +196,11 @@ async function loadNavbarAccount() {
         setProfilePhoto(photoPath, name);
         setRoleLabel(profile.rollen);
     } catch (error) {
-        console.error("Accountgegevens voor navigatie konden niet worden geladen:", error);
+        console.error(
+            "Accountgegevens voor navigatie konden niet worden geladen:",
+            error
+        );
     }
 }
 
-loadNavbarAccount();
+document.addEventListener("DOMContentLoaded", loadNavbarAccount);

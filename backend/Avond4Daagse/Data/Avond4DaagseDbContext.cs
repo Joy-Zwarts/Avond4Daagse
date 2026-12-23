@@ -98,13 +98,25 @@ public class Avond4DaagseDbContext
             .IsRequired();
 
         modelBuilder.Entity<Schoolaccount>()
-            .HasKey(s => s.AccountId);
+            .HasKey(s => s.SchoolaccountId);
 
         modelBuilder.Entity<Schoolaccount>()
             .HasOne(s => s.Account)
             .WithOne(a => a.Schoolaccount)
             .HasForeignKey<Schoolaccount>(s => s.AccountId)
+            .OnDelete(DeleteBehavior.Cascade)
             .IsRequired();
+
+        modelBuilder.Entity<Schoolaccount>()
+            .HasOne(s => s.School)
+            .WithOne()
+            .HasForeignKey<Schoolaccount>(s => s.SchoolId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired();
+
+        modelBuilder.Entity<Schoolaccount>()
+            .HasIndex(s => s.AccountId)
+            .IsUnique();
 
         modelBuilder.Entity<Schoolaccount>()
             .HasIndex(s => s.SchoolId)

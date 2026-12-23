@@ -81,7 +81,10 @@ async function refreshAccessToken() {
             return false;
         }
 
-        authentication.storage.setItem("accessToken", result.accessToken);
+        authentication.storage.setItem(
+            "accessToken",
+            result.accessToken
+        );
 
         if (result.refreshToken) {
             authentication.storage.setItem(
@@ -130,30 +133,40 @@ async function apiRequest(path, options = {}, retry = true) {
         throw new Error("Je sessie is verlopen.");
     }
 
-    if (response.status === 403) {
-        throw new Error("Je hebt geen toestemming voor deze actie.");
-    }
+    const responseText = await response.text();
 
-    const text = await response.text();
-    let data = null;
+    let result = null;
 
     try {
-        data = text ? JSON.parse(text) : null;
+        result = responseText
+            ? JSON.parse(responseText)
+            : null;
     } catch {
-        data = text;
+        result = responseText;
+    }
+
+    if (response.status === 403) {
+        throw new Error(
+            "Je hebt geen toestemming om deze actie uit te voeren."
+        );
     }
 
     if (!response.ok) {
-        const errorMessage = typeof data === "string"
-            ? data
-            : data?.detail || data?.title || data?.message || text;
+        const errorMessage = Array.isArray(result)
+            ? result.join(" ")
+            : typeof result === "string"
+                ? result
+                : result?.detail ||
+                  result?.title ||
+                  result?.message ||
+                  responseText;
 
         throw new Error(
             errorMessage || `API-fout (${response.status}).`
         );
     }
 
-    return response.status === 204 ? null : data;
+    return response.status === 204 ? null : result;
 }
 
 function firstValue(object, ...keys) {
@@ -183,7 +196,11 @@ function profilePhotoUrl(photoPath) {
 
     const url = /^https?:\/\//i.test(photoPath)
         ? photoPath
-        : `${API_ROOT}${photoPath.startsWith("/") ? photoPath : `/${photoPath}`}`;
+        : `${API_ROOT}${
+            photoPath.startsWith("/")
+                ? photoPath
+                : `/${photoPath}`
+        }`;
 
     return `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
 }
@@ -213,6 +230,15 @@ function hasPermission(permission) {
     );
 }
 
+function applyManagementPermissions() {
+    const canManage = hasPermission(
+        "MEDEWERKERSACCOUNTS_BEHEREN"
+    );
+
+    editLink?.toggleAttribute("hidden", !canManage);
+    deleteLink?.toggleAttribute("hidden", !canManage);
+}
+
 function certificateValue(certificate, ...keys) {
     return firstValue(certificate, ...keys);
 }
@@ -227,7 +253,9 @@ function certificateFileUrl(value) {
     }
 
     if (/^data:/i.test(value)) {
-        const match = value.match(/^data:([^;]+);base64,(.+)$/);
+        const match = value.match(
+            /^data:([^;]+);base64,(.+)$/
+        );
 
         if (!match) {
             return value;
@@ -242,14 +270,20 @@ function certificateFileUrl(value) {
         }
 
         const objectUrl = URL.createObjectURL(
-            new Blob([bytes], { type: contentType })
+            new Blob([bytes], {
+                type: contentType
+            })
         );
 
         certificateObjectUrls.push(objectUrl);
         return objectUrl;
     }
 
-    return `${API_ROOT}${value.startsWith("/") ? value : `/${value}`}`;
+    return `${API_ROOT}${
+        value.startsWith("/")
+            ? value
+            : `/${value}`
+    }`;
 }
 
 function certificateStatusClass(status) {
@@ -281,7 +315,8 @@ function renderCertificates(certificaten) {
     certificates.replaceChildren();
 
     if (!certificaten.length) {
-        certificates.textContent = "Geen certificaten toegevoegd.";
+        certificates.textContent =
+            "Geen certificaten toegevoegd.";
         return;
     }
 
@@ -290,20 +325,23 @@ function renderCertificates(certificaten) {
         row.className = "certificate";
 
         const titleElement = document.createElement("strong");
-        titleElement.textContent = certificateValue(
-            certificaat,
-            "titel",
-            "Titel"
-        ) || "Certificaat";
+        titleElement.textContent =
+            certificateValue(
+                certificaat,
+                "titel",
+                "Titel"
+            ) || "Certificaat";
 
-        const status = certificateValue(
-            certificaat,
-            "statusGoedkeuring",
-            "StatusGoedkeuring"
-        ) || "Nog geen besluit";
+        const status =
+            certificateValue(
+                certificaat,
+                "statusGoedkeuring",
+                "StatusGoedkeuring"
+            ) || "Nog geen besluit";
 
         const statusElement = document.createElement("span");
-        statusElement.className = `badge ${certificateStatusClass(status)}`;
+        statusElement.className =
+            `badge ${certificateStatusClass(status)}`;
         statusElement.textContent = status;
 
         row.append(titleElement, statusElement);
@@ -324,33 +362,47 @@ function renderCertificates(certificaten) {
             row.append(link);
         }
 
-        if (
-            hasPermission("CERTIFICATEN_BEOORDELEN") &&
-            status === "Nog geen besluit"
-        ) {
+        if (hasPermission("CERTIFICATEN_BEOORDELEN")) {
             const certificateId = certificateValue(
                 certificaat,
                 "certificaatId",
                 "CertificaatId"
             );
 
-            const approveButton = document.createElement("button");
+            const approveButton =
+                document.createElement("button");
+
             approveButton.type = "button";
-            approveButton.className = "certificate-approve";
+            approveButton.className =
+                "certificate-approve";
             approveButton.textContent = "Goedkeuren";
+
             approveButton.addEventListener("click", () =>
-                beoordelCertificaat(certificateId, "Goedgekeurd")
+                beoordelCertificaat(
+                    certificateId,
+                    "Goedgekeurd"
+                )
             );
 
-            const rejectButton = document.createElement("button");
+            const rejectButton =
+                document.createElement("button");
+
             rejectButton.type = "button";
-            rejectButton.className = "certificate-reject";
+            rejectButton.className =
+                "certificate-reject";
             rejectButton.textContent = "Afkeuren";
+
             rejectButton.addEventListener("click", () =>
-                beoordelCertificaat(certificateId, "Afgekeurd")
+                beoordelCertificaat(
+                    certificateId,
+                    "Afgekeurd"
+                )
             );
 
-            row.append(approveButton, rejectButton);
+            row.append(
+                approveButton,
+                rejectButton
+            );
         }
 
         certificates.append(row);
@@ -359,11 +411,19 @@ function renderCertificates(certificaten) {
 
 async function loadPermissions() {
     const profile = await apiRequest("/me");
-    const permissions = profile?.permissions ?? profile?.Permissions ?? [];
+
+    const permissions =
+        profile?.permissions ??
+        profile?.Permissions ??
+        [];
 
     currentPermissions = new Set(
-        permissions.map(permission => String(permission).toUpperCase())
+        permissions.map(permission =>
+            String(permission).toUpperCase()
+        )
     );
+
+    applyManagementPermissions();
 }
 
 async function loadCertificates() {
@@ -373,18 +433,36 @@ async function loadCertificates() {
 
     try {
         const result = await apiRequest(
-            `/Certificaten/medewerker/${encodeURIComponent(accountId)}`
+            `/Certificaten/medewerker/${
+                encodeURIComponent(accountId)
+            }`
         );
 
-        renderCertificates(Array.isArray(result) ? result : []);
+        renderCertificates(
+            Array.isArray(result)
+                ? result
+                : []
+        );
     } catch (error) {
-        console.error("Certificaten laden mislukt:", error);
-        certificates.textContent = "Certificaten konden niet worden geladen.";
-        showMessage(`Certificaten laden mislukt: ${error.message}`, true);
+        console.error(
+            "Certificaten laden mislukt:",
+            error
+        );
+
+        certificates.textContent =
+            "Certificaten konden niet worden geladen.";
+
+        showMessage(
+            `Certificaten laden mislukt: ${error.message}`,
+            true
+        );
     }
 }
 
-async function beoordelCertificaat(certificaatId, status) {
+async function beoordelCertificaat(
+    certificaatId,
+    status
+) {
     if (!hasPermission("CERTIFICATEN_BEOORDELEN")) {
         showMessage(
             "Je hebt geen toestemming om certificaten te beoordelen.",
@@ -394,7 +472,10 @@ async function beoordelCertificaat(certificaatId, status) {
     }
 
     if (!certificaatId) {
-        showMessage("Het certificaat heeft geen geldig ID.", true);
+        showMessage(
+            "Het certificaat heeft geen geldig ID.",
+            true
+        );
         return;
     }
 
@@ -402,10 +483,13 @@ async function beoordelCertificaat(certificaatId, status) {
         await apiRequest(
             `/Certificaten/${certificaatId}/beoordelen` +
             `?statusGoedkeuring=${encodeURIComponent(status)}`,
-            { method: "POST" }
+            {
+                method: "POST"
+            }
         );
 
         await loadCertificates();
+
         showMessage(
             status === "Goedgekeurd"
                 ? "Certificaat goedgekeurd."
@@ -417,18 +501,34 @@ async function beoordelCertificaat(certificaatId, status) {
 }
 
 function renderProfile(employee) {
-    const account = employee?.account ?? employee?.Account ?? {};
+    const account =
+        employee?.account ??
+        employee?.Account ??
+        {};
+
     const roles = Array.isArray(employee?.rollen)
         ? employee.rollen
         : Array.isArray(employee?.Rollen)
             ? employee.Rollen
             : [];
 
-    const voornaam = firstValue(account, "voornaam", "Voornaam");
-    const achternaam = firstValue(account, "achternaam", "Achternaam");
-    const fullname = [voornaam, achternaam]
-        .filter(Boolean)
-        .join(" ") || "Onbekende medewerker";
+    const voornaam = firstValue(
+        account,
+        "voornaam",
+        "Voornaam"
+    );
+
+    const achternaam = firstValue(
+        account,
+        "achternaam",
+        "Achternaam"
+    );
+
+    const fullname =
+        [voornaam, achternaam]
+            .filter(Boolean)
+            .join(" ") ||
+        "Onbekende medewerker";
 
     const employeeAccountId = firstValue(
         employee,
@@ -436,36 +536,70 @@ function renderProfile(employee) {
         "AccountId"
     );
 
-    const photo = firstValue(employee, "profielfoto", "Profielfoto");
+    const photo = firstValue(
+        employee,
+        "profielfoto",
+        "Profielfoto"
+    );
 
     if (title) {
         title.textContent = fullname;
     }
 
     setField("fullname", fullname);
+
     setField(
         "email",
-        firstValue(account, "emailadres", "Emailadres", "email", "Email")
-    );
-    setField(
-        "birthdate",
-        formatDateInput(firstValue(account, "geboortedatum", "Geboortedatum"))
-    );
-    setField(
-        "address",
-        firstValue(account, "woonplaats", "Woonplaats", "adres", "Adres")
-    );
-    setField(
-        "phone",
-        firstValue(account, "telefoonnummer", "Telefoonnummer")
+        firstValue(
+            account,
+            "emailadres",
+            "Emailadres",
+            "email",
+            "Email"
+        )
     );
 
-    const roleField = form?.elements?.namedItem("role");
+    setField(
+        "birthdate",
+        formatDateInput(
+            firstValue(
+                account,
+                "geboortedatum",
+                "Geboortedatum"
+            )
+        )
+    );
+
+    setField(
+        "address",
+        firstValue(
+            account,
+            "woonplaats",
+            "Woonplaats",
+            "adres",
+            "Adres"
+        )
+    );
+
+    setField(
+        "phone",
+        firstValue(
+            account,
+            "telefoonnummer",
+            "Telefoonnummer"
+        )
+    );
+
+    const roleField =
+        form?.elements?.namedItem("role");
 
     if (roleField && roles.length) {
         const role = roles[0];
-        const option = [...roleField.options].find(item =>
-            item.value === role || item.textContent === role
+
+        const option = [...roleField.options].find(
+            item =>
+                item.value === role ||
+                item.textContent === role
         );
 
         if (!option) {
@@ -481,11 +615,14 @@ function renderProfile(employee) {
         if (photo) {
             const image = document.createElement("img");
             image.src = profilePhotoUrl(photo);
-            image.alt = `Profielfoto van ${fullname}`;
+            image.alt =
+                `Profielfoto van ${fullname}`;
+
             image.addEventListener("error", () => {
                 avatar.innerHTML =
                     '<i class="fa-solid fa-user" aria-hidden="true"></i>';
             });
+
             avatar.append(image);
         } else {
             avatar.innerHTML =
@@ -495,12 +632,16 @@ function renderProfile(employee) {
 
     if (editLink) {
         editLink.href =
-            `gebruikersbeheerEditPopup.html?user=${encodeURIComponent(employeeAccountId)}`;
+            `gebruikersbeheerEditPopup.html?user=${
+                encodeURIComponent(employeeAccountId)
+            }`;
     }
 
     if (deleteLink) {
         deleteLink.href =
-            `gebruikersbeheerDeletionPopup.html?user=${encodeURIComponent(employeeAccountId)}`;
+            `gebruikersbeheerDeletionPopup.html?user=${
+                encodeURIComponent(employeeAccountId)
+            }`;
     }
 
     form.hidden = false;
@@ -513,18 +654,24 @@ function setupIframeMode() {
         return;
     }
 
-    document.querySelector("header")?.setAttribute("hidden", "");
-    document.querySelector(".back-button")?.addEventListener("click", event => {
-        event.preventDefault();
-        profileFrame.closest("dialog")?.close();
-    });
+    document.querySelector("header")
+        ?.setAttribute("hidden", "");
+
+    document.querySelector(".back-button")
+        ?.addEventListener("click", event => {
+            event.preventDefault();
+            profileFrame.closest("dialog")?.close();
+        });
 }
 
 async function loadProfile() {
     setupIframeMode();
 
     if (!accountId) {
-        showMessage("Geen gebruikers-ID opgegeven.", true);
+        showMessage(
+            "Geen gebruikers-ID opgegeven.",
+            true
+        );
         return;
     }
 
@@ -532,14 +679,20 @@ async function loadProfile() {
         await loadPermissions();
 
         const employee = await apiRequest(
-            `/Medewerkersaccounts/${encodeURIComponent(accountId)}`
+            `/Medewerkersaccounts/${
+                encodeURIComponent(accountId)
+            }`
         );
 
         renderProfile(employee);
         await loadCertificates();
         showMessage("");
     } catch (error) {
-        console.error("Medewerkersaccount laden mislukt:", error);
+        console.error(
+            "Medewerkersaccount laden mislukt:",
+            error
+        );
+
         showMessage(error.message, true);
     }
 }

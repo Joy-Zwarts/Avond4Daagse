@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080/api";
+const API_URL = "http://localhost:8080/api";
 const AUTH_BASE_URL = "http://localhost:8080";
 const LOGIN_URL = "../inlogpaginaMedewerkers.html";
 
@@ -69,7 +69,7 @@ async function apiRequest(path, options = {}, retry = true) {
         throw new Error("Je bent niet ingelogd.");
     }
 
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${API_URL}${path}`, {
         ...options,
         headers: {
             Accept: "application/json",

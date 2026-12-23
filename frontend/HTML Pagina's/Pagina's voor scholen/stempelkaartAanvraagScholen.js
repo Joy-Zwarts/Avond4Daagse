@@ -1,9 +1,11 @@
-const API_BASE_URL = "http://localhost:8080/api";
-const GROUPS_URL = `${API_BASE_URL}/Groepen`;
-const CLASSES_URL = `${API_BASE_URL}/Klassen`;
-const CHILDREN_URL = `${API_BASE_URL}/Kinderen`;
-const REGISTRATIONS_URL = `${API_BASE_URL}/Inschrijvingen`;
-const STAMP_REQUESTS_URL = `${API_BASE_URL}/StempelkaartAanvragen`;
+const API_ROOT = String(
+    window.AVOND4DAAGSE_API_BASE_URL || "http://localhost:8080"
+).replace(/\/$/, "");
+
+const API_URL = `${API_ROOT}/api`;
+const LOGIN_URL = "inlogpaginaScholen.html";
+
+const AVOND4DAAGSE_ID = 1;
 
 const totalEnrolledElement = document.querySelector("#total-enrolled");
 const totalClassesElement = document.querySelector("#total-classes");
@@ -13,51 +15,231 @@ const termsInput = document.querySelector("#terms");
 const submitButton = document.querySelector("#submit-request");
 const formMessage = document.querySelector("#form-message");
 
-const schoolId = Number(sessionStorage.getItem("schoolId"));
-const schoolaccountId = Number(sessionStorage.getItem("schoolaccountId"));
-
 let schoolGroups = [];
 let schoolClasses = [];
 let schoolChildren = [];
 let schoolRegistrations = [];
 
-async function getJson(url) {
-    const response = await fetch(url, {
+function getSessionValue(name) {
+    return sessionStorage.getItem(name) ?? localStorage.getItem(name);
+}
+
+function getNumberValue(...values) {
+    for (const value of values) {
+        const number = Number(value);
+
+        if (Number.isFinite(number) && number > 0) {
+            return number;
+        }
+    }
+
+    return null;
+}
+
+const schoolId = getNumberValue(getSessionValue("schoolId"));
+const schoolaccountId = getNumberValue(
+    getSessionValue("schoolaccountId"),
+    getSessionValue("schoolAccountId")
+);
+
+function getAuthentication() {
+    const localAccessToken = localStorage.getItem("accessToken");
+
+    if (localAccessToken) {
+        return {
+            accessToken: localAccessToken,
+            refreshToken: localStorage.getItem("refreshToken"),
+            storage: localStorage
+        };
+    }
+
+    const sessionAccessToken = sessionStorage.getItem("accessToken");
+
+    if (sessionAccessToken) {
+        return {
+            accessToken: sessionAccessToken,
+            refreshToken: sessionStorage.getItem("refreshToken"),
+            storage: sessionStorage
+        };
+    }
+
+    return null;
+}
+
+function clearAuthentication() {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+
+    sessionStorage.removeItem("accessToken");
+    sessionStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("accountId");
+    sessionStorage.removeItem("schoolId");
+    sessionStorage.removeItem("schoolaccountId");
+}
+
+function redirectToLogin() {
+    clearAuthentication();
+    window.location.href = LOGIN_URL;
+}
+
+async function refreshAccessToken() {
+    const authentication = getAuthentication();
+
+    if (!authentication?.refreshToken) {
+        return false;
+    }
+
+    try {
+        const response = await fetch(`${API_ROOT}/auth/refresh`, {
+            method: "POST",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                refreshToken: authentication.refreshToken
+            })
+        });
+
+        if (!response.ok) {
+            return false;
+        }
+
+        const result = await response.json();
+
+        if (!result.accessToken) {
+            return false;
+        }
+
+        authentication.storage.setItem(
+            "accessToken",
+            result.accessToken
+        );
+
+        if (result.refreshToken) {
+            authentication.storage.setItem(
+                "refreshToken",
+                result.refreshToken
+            );
+        }
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function readApiError(response) {
+    const body = await response.text();
+
+    if (!body) {
+        return `API-fout (${response.status}).`;
+    }
+
+    try {
+        const parsed = JSON.parse(body);
+
+        if (typeof parsed === "string") {
+            return parsed;
+        }
+
+        if (Array.isArray(parsed)) {
+            return parsed.join(" ");
+        }
+
+        if (parsed.errors) {
+            return Object.values(parsed.errors).flat().join(" ");
+        }
+
+        return parsed.detail ?? parsed.title ?? parsed.message ?? body;
+    } catch {
+        return body;
+    }
+}
+
+async function apiRequest(endpoint, options = {}, retry = true) {
+    const authentication = getAuthentication();
+
+    if (!authentication?.accessToken) {
+        redirectToLogin();
+        throw new Error("Je bent niet ingelogd.");
+    }
+
+    const requestOptions = {
+        ...options,
         headers: {
-            Accept: "application/json"
+            Accept: "application/json",
+            Authorization: `Bearer ${authentication.accessToken}`,
+            ...(options.body
+                ? { "Content-Type": "application/json" }
+                : {}),
+            ...(options.headers ?? {})
         },
-        cache: "no-store"
-    });
+        cache: options.cache ?? "no-store"
+    };
+
+    const response = await fetch(
+        `${API_URL}${endpoint}`,
+        requestOptions
+    );
+
+    if (response.status === 401 && retry) {
+        if (await refreshAccessToken()) {
+            return apiRequest(endpoint, options, false);
+        }
+
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("Je sessie is verlopen.");
+    }
+
+    if (response.status === 403) {
+        throw new Error(
+            "Je hebt geen toestemming om deze actie uit te voeren."
+        );
+    }
 
     if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || `Ophalen mislukt (${response.status}).`);
+        throw new Error(await readApiError(response));
     }
 
     if (response.status === 204) {
-        return [];
+        return null;
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+
+    if (!contentType.includes("application/json")) {
+        return null;
     }
 
     return response.json();
 }
 
-async function postJson(url, body) {
-    const response = await fetch(url, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json"
-        },
-        body: JSON.stringify(body)
-    });
+const apiClient = {
+    get(endpoint) {
+        return apiRequest(endpoint);
+    },
 
-    const text = await response.text();
-
-    if (!response.ok) {
-        throw new Error(text || `Opslaan mislukt (${response.status}).`);
+    post(endpoint, body) {
+        return apiRequest(endpoint, {
+            method: "POST",
+            body: JSON.stringify(body)
+        });
     }
+};
 
-    return text ? JSON.parse(text) : null;
+function escapeHtml(value = "") {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
 }
 
 function showMessage(message, isError = false) {
@@ -66,15 +248,31 @@ function showMessage(message, isError = false) {
 }
 
 function getSchoolRegistrations(registrations) {
-    return registrations.filter(registration =>
-        Number(registration.schoolaccountId) === schoolaccountId
-    );
+    return registrations.filter(registration => {
+        const gekoppeldSchoolaccountId = Number(
+            registration.schoolaccountId ??
+            registration.schoolAccountId
+        );
+
+        const inschrijvingswijze = String(
+            registration.inschrijvingswijze ??
+            registration.inschrijvingsWijze ??
+            ""
+        ).toLowerCase();
+
+        // Schoolinschrijvingen uit de API hebben momenteel soms
+        // schoolaccountId = null, maar wel inschrijvingswijze = "Via school".
+        return gekoppeldSchoolaccountId === Number(schoolaccountId) ||
+            inschrijvingswijze.includes("school");
+    });
 }
 
 function getRegisteredChildren() {
     const registeredKindIds = new Set(
         schoolRegistrations.flatMap(registration =>
-            (registration.kinderen || []).map(child => Number(child.kindId))
+            Array.isArray(registration.kinderen)
+                ? registration.kinderen.map(child => Number(child.kindId))
+                : []
         )
     );
 
@@ -83,41 +281,19 @@ function getRegisteredChildren() {
     );
 }
 
-function getRegistrationData(kindId) {
-    for (const registration of schoolRegistrations) {
-        const registrationChild = (registration.kinderen || []).find(
-            child => Number(child.kindId) === Number(kindId)
-        );
-
-        if (registrationChild) {
-            return registrationChild;
-        }
-    }
-
-    return null;
-}
-
-function getGroupForChild(child) {
-    const childClass = schoolClasses.find(
-        schoolClass => Number(schoolClass.klasId) === Number(child.klasId)
-    );
-
-    return schoolGroups.find(
-        group => Number(group.groepId) === Number(childClass?.groepId)
-    );
-}
-
 function getClassForChild(child) {
-    return schoolClasses.find(
-        schoolClass => Number(schoolClass.klasId) === Number(child.klasId)
+    return schoolClasses.find(schoolClass =>
+        Number(schoolClass.klasId) === Number(child.klasId)
     );
 }
 
 function renderOverview() {
     const enrolledChildren = getRegisteredChildren();
 
-    totalEnrolledElement.textContent = `${enrolledChildren.length} leerlingen`;
-    totalClassesElement.textContent = schoolClasses.length;
+    totalEnrolledElement.textContent =
+        `${enrolledChildren.length} leerlingen`;
+
+    totalClassesElement.textContent = String(schoolClasses.length);
     stampCountInput.value = enrolledChildren.length;
 
     const countsPerClass = new Map();
@@ -132,7 +308,7 @@ function renderOverview() {
 
         countsPerClass.set(
             classId,
-            (countsPerClass.get(classId) || 0) + 1
+            (countsPerClass.get(classId) ?? 0) + 1
         );
     });
 
@@ -140,19 +316,10 @@ function renderOverview() {
         ? schoolClasses.map(schoolClass => `
             <div class="class-row">
                 <span>${escapeHtml(schoolClass.klasNaam)}</span>
-                <strong>${countsPerClass.get(schoolClass.klasId) || 0}</strong>
+                <strong>${countsPerClass.get(schoolClass.klasId) ?? 0}</strong>
             </div>
         `).join("")
         : "<p>Er zijn geen klassen gevonden.</p>";
-}
-
-function escapeHtml(value = "") {
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
 }
 
 async function loadStampCardOverview() {
@@ -165,15 +332,16 @@ async function loadStampCardOverview() {
     }
 
     try {
-        const [groups, classes, children, registrations] = await Promise.all([
-            getJson(GROUPS_URL),
-            getJson(CLASSES_URL),
-            getJson(CHILDREN_URL),
-            getJson(REGISTRATIONS_URL)
-        ]);
+        const [groups, classes, children, registrations] =
+            await Promise.all([
+                apiClient.get("/Groepen"),
+                apiClient.get("/Klassen"),
+                apiClient.get("/Kinderen"),
+                apiClient.get("/Inschrijvingen")
+            ]);
 
         schoolGroups = groups.filter(group =>
-            Number(group.schoolId) === schoolId
+            Number(group.schoolId) === Number(schoolId)
         );
 
         const groupIds = new Set(
@@ -235,14 +403,13 @@ async function submitStampCardRequest() {
     showMessage("De stempelkaartaanvraag wordt verzonden...");
 
     try {
-        await postJson(STAMP_REQUESTS_URL, {
-            schoolaccountId,
-            aantalKaarten: amount
+        await apiClient.post("/StempelkaartAanvragen", {
+            schoolaccountId: Number(schoolaccountId),
+            aantalKaarten: amount,
+            avond4DaagseId: AVOND4DAAGSE_ID
         });
 
-        showMessage(
-            `${amount} stempelkaarten zijn aangevraagd.`
-        );
+        showMessage(`${amount} stempelkaarten zijn aangevraagd.`);
     } catch (error) {
         console.error(error);
         showMessage(
@@ -254,5 +421,13 @@ async function submitStampCardRequest() {
     }
 }
 
-submitButton.addEventListener("click", submitStampCardRequest);
-loadStampCardOverview();
+if (!schoolId || !schoolaccountId) {
+    redirectToLogin();
+} else {
+    submitButton?.addEventListener(
+        "click",
+        submitStampCardRequest
+    );
+
+    loadStampCardOverview();
+}
